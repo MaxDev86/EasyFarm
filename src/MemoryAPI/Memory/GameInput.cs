@@ -35,6 +35,11 @@ namespace MemoryAPI.Memory
         private Stopwatch _releasingSince;
         private bool _isRetrying;
         private bool _hasWarned;
+
+        /// <summary>Only key releases are sent any more.</summary>
+        private bool _isClosing;
+
+        /// <summary>Nothing is sent any more.</summary>
         private bool _isClosed;
 
         public GameInput(ThirdPartyTools thirdParty)
@@ -108,12 +113,33 @@ namespace MemoryAPI.Memory
         }
 
         /// <summary>
-        /// Releases the held keys. Nothing is sent afterwards, so the game may then be detached from.
+        /// Refuses new input and releases the held keys. Nothing is sent afterwards, so the game may then be
+        /// detached from.
         /// </summary>
         public void Dispose()
         {
-            ReleaseAll();
+            try
+            {
+                lock (_lock)
+                {
+                    if (_isClosed) return;
 
+                    // Together with the release, so that no key can be pressed after it.
+                    _isClosing = true;
+                    foreach (var key in _held) RequestRelease(key);
+                    TryRelease(out _);
+                }
+
+                WaitForRelease();
+            }
+            finally
+            {
+                Close();
+            }
+        }
+
+        private void Close()
+        {
             bool isHeld;
             lock (_lock)
             {
@@ -174,7 +200,7 @@ namespace MemoryAPI.Memory
         private bool IsReady(out string error)
         {
             error = "The game is no longer attached.";
-            return !_isClosed && TryRelease(out error);
+            return !_isClosing && TryRelease(out error);
         }
 
         private bool TryRelease(out string error)

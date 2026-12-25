@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using FFXI.Memory;
 using MemoryAPI;
 using MemoryAPI.Memory;
@@ -187,6 +188,24 @@ namespace EasyFarm.Tests.Memory
             Assert.NotNull(error);
             Assert.Null(warning);
             Assert.Equal(attempts, _sut.Attempts);
+        }
+
+        [Fact]
+        public async Task NoKeyCanBePressedWhileDisposing()
+        {
+            _sut.ReleaseTimeout = TimeSpan.FromSeconds(30);
+            _sut.KeyDown(Keys.NUMPAD8);
+            _sut.RejectedKeys = int.MaxValue;
+            var attempts = _sut.Attempts;
+            var dispose = Task.Run(_sut.Dispose);
+            Assert.True(SpinWait.SpinUntil(() => _sut.Attempts > attempts, 5000));
+
+            _sut.RejectedKeys = 0;
+            _sut.KeyDown(Keys.NUMPAD2);
+            Assert.False(_sut.TrySendString("/heal on", out _));
+            await dispose.WaitAsync(TimeSpan.FromSeconds(5));
+
+            AssertWritten("+NUMPAD8", "-NUMPAD8");
         }
 
         [Fact]
