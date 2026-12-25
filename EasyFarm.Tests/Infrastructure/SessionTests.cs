@@ -132,6 +132,28 @@ namespace EasyFarm.Tests.Infrastructure
         }
 
         [Fact]
+        public void AssignedBattleListsAreUsed()
+        {
+            var previous = Config.Instance;
+
+            try
+            {
+                Config.Instance = Config.CreateDefault();
+                var sut = new BattlesViewModel();
+                var lists = new BattleLists { new BattleList("Pull") };
+
+                Assert.PropertyChanged(sut, nameof(sut.BattleLists), () => sut.BattleLists = lists);
+
+                Assert.Same(lists, Config.Instance.BattleLists);
+                Assert.Same(lists, sut.BattleLists);
+            }
+            finally
+            {
+                Config.Instance = previous;
+            }
+        }
+
+        [Fact]
         public void EveryTabShowsLoadedSettings()
         {
             var tabs = new ViewModelBase[]

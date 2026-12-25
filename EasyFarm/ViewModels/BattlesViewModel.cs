@@ -15,7 +15,6 @@
 // You should have received a copy of the GNU General Public License
 // If not, see <http://www.gnu.org/licenses/>.
 // ///////////////////////////////////////////////////////////////////
-using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
 using EasyFarm.Classes;
@@ -47,14 +46,10 @@ namespace EasyFarm.ViewModels
             OnPropertyChanged(nameof(SelectedList));
         }
 
-        public ObservableCollection<BattleList> BattleLists
+        public BattleLists BattleLists
         {
             get { return Config.Instance.BattleLists; }
-            set
-            {
-                var lists = (ObservableCollection<BattleList>) Config.Instance.BattleLists;
-                SetProperty(ref lists, value);
-            }
+            set { SetProperty(ref Config.Instance.BattleLists, value); }
         }
 
         /// <summary>
