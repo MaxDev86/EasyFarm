@@ -94,7 +94,7 @@ namespace EasyFarm.Tests.Memory
 
             public ManualResetEventSlim Continue { get; } = new ManualResetEventSlim();
 
-            public override bool TrySendString(string command, out string error)
+            protected override bool WriteString(string command, out string error)
             {
                 error = null;
                 if (command.StartsWith("//easyfarm connect"))

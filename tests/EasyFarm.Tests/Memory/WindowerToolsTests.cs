@@ -41,7 +41,7 @@ namespace EasyFarm.Tests.Memory
                 _failures = failures;
             }
 
-            public override bool TrySendString(string command, out string error)
+            protected override bool WriteString(string command, out string error)
             {
                 var isBusy = _failures-- > 0;
                 error = isBusy ? "busy" : null;

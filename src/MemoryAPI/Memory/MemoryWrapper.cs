@@ -21,6 +21,14 @@ namespace MemoryAPI.Memory
         /// </summary>
         public string StartupWarning { get; protected set; }
 
+        /// <summary>Reports a problem with controlling the game. Raised on any thread.</summary>
+        public event Action<string> Warning;
+
+        protected void OnWarning(string message)
+        {
+            Warning?.Invoke(message);
+        }
+
         public INavigatorTools Navigator { get; set; }
 
         public INPCTools NPC { get; set; }

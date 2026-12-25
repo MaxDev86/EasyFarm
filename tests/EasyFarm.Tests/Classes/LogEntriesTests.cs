@@ -44,6 +44,16 @@ namespace EasyFarm.Tests.Classes
             // Teardown
         }
 
+        [Fact]
+        public void AfternoonTimesUseThe24HourClock()
+        {
+            var sut = CreateSut();
+
+            sut.Write(new DateTime(2000, 1, 1, 13, 05, 00), "test");
+
+            VerifyLogMessageEquals(sut, "13:05:00 test");
+        }
+
         private static void VerifyLogMessageEquals(
             LogEntries logEntries, 
             string logMessage)
