@@ -74,6 +74,7 @@ namespace EasyFarm.Handlers
             }
 
             fface.Warning += LogViewModel.Write;
+            fface.ChatStatusChanged += AppServices.SendChatStatus;
 
             if (!ViewModelBase.SetSession(fface))
             {

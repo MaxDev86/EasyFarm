@@ -83,6 +83,12 @@
                    Grid.ColumnSpan="2"
                    Background="Black"
                    HorizontalContentAlignment="Center">
+            <StatusBarItem DockPanel.Dock="Right">
+                <TextBlock Foreground="White"
+                           Margin="5,0"
+                           Text="{Binding ChatStatusText}"
+                           ToolTip="Actions with a chat trigger need the EasyFarm addon for Windower." />
+            </StatusBarItem>
             <Label Foreground="White"
                    Margin="0"
                    Height="30"

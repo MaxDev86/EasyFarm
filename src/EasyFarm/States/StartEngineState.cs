@@ -20,6 +20,7 @@ using System;
 using System.Linq;
 using EasyFarm.UserSettings;
 using EasyFarm.ViewModels;
+using MemoryAPI.Chat;
 
 namespace EasyFarm.States
 {
@@ -39,7 +40,13 @@ namespace EasyFarm.States
         public override bool Check()
         {
             // Reset all action's last cast times on FSM start. 
-            foreach (var action in Config.BattleLists.Actions) action.LastCast = DateTime.Now;
+            foreach (var action in Config.BattleLists.Actions)
+            {
+                action.LastCast = DateTime.Now;
+
+                // Not triggered by what was written while the bot was paused.
+                action.HandledChatId = ChatEntry.LatestId;
+            }
 
             // The action filters skip these silently.
             foreach (var action in Config.BattleLists.Actions.Where(x => x.IsEnabled && !string.IsNullOrWhiteSpace(x.Name)))

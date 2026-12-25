@@ -16,13 +16,16 @@
 // If not, see <http://www.gnu.org/licenses/>.
 // ///////////////////////////////////////////////////////////////////
 
+using System;
 using System.Collections.ObjectModel;
 using EasyFarm.Classes;
 using EasyFarm.Parsing;
 using EasyFarm.States;
 using EasyFarm.Tests.TestTypes;
 using EasyFarm.Tests.TestTypes.Mocks;
+using EasyFarm.UserSettings;
 using MemoryAPI;
+using MemoryAPI.Chat;
 using Xunit;
 
 namespace EasyFarm.Tests.States
@@ -174,6 +177,43 @@ namespace EasyFarm.Tests.States
                 sut.Run();
                 // Verify outcome
                 Assert.Null(MockEliteAPI.Windower.LastCommand);
+            }
+
+            [Fact]
+            public void AnUnseenTargetIsHandledOnce()
+            {
+                FindBattleActions();
+                BattleState sut = CreateSut();
+
+                // Older than a second, as after a long cast.
+                WriteChat("Unable to see the Mandragora.", 122, DateTime.Now.AddSeconds(-10));
+                WriteChat("Unable to see the Mandragora.", 122, DateTime.Now);
+                sut.Run();
+                Assert.Equal(Constants.AttackOff, MockEliteAPI.Windower.LastCommand);
+
+                MockEliteAPI.Windower.LastCommand = null;
+                sut.Run();
+                Assert.Null(MockEliteAPI.Windower.LastCommand);
+            }
+
+            [Fact]
+            public void PlayersAndEarlierTargetsDoNotCountAsUnseen()
+            {
+                FindBattleActions();
+                BattleState sut = CreateSut();
+                WriteChat("Unable to see the Mandragora.", 122, DateTime.Now);
+                sut.Enter();
+                MockEliteAPI.Windower.LastCommand = null;
+
+                WriteChat("(Someone) Unable to see it", 13, DateTime.Now);
+                sut.Run();
+
+                Assert.Null(MockEliteAPI.Windower.LastCommand);
+            }
+
+            private void WriteChat(string text, int mode, DateTime timestamp)
+            {
+                MockEliteAPI.Chat.ChatEntries.Enqueue(new ChatEntry { Text = text, Mode = mode, Timestamp = timestamp });
             }
 
             private static BattleAbility FindJobAbility(string actionName)

@@ -23,8 +23,17 @@ Existing `.eup` settings and `.ewl` routes still load.
 - Completed and interrupted casts are detected from the cast bar.
 - MvvmLight, Ninject and Extended.Wpf.Toolkit are replaced by CommunityToolkit.Mvvm,
   Microsoft.Extensions.DependencyInjection and MahApps.Metro 2.
+- A chat trigger without a duration fires once for a message; before, it never fired. Messages
+  from before the bot was started do not count.
+- The chat connection is restored when the addon was reloaded or did not answer, and the main
+  window shows its state. The addon has to be copied to Windower again.
+- The addon unloads itself a few seconds after the last EasyFarm window using it was closed or
+  switched to another character.
 
 ### Fixed
+- Several EasyFarm windows can receive the chat of the same client.
+- "Unable to see" messages are noticed even while the bot is busy, are handled once, and are
+  ignored when another player writes them.
 - A movement key no longer stays held when Windower is too busy to accept its release. The
   release is sent again until it is accepted, before anything else is sent.
 - The Log tab shows times on the 24-hour clock.

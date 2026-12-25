@@ -27,6 +27,7 @@ using EasyFarm.Handlers;
 using EasyFarm.Parsing;
 using EasyFarm.UserSettings;
 using CommunityToolkit.Mvvm.Input;
+using MemoryAPI.Chat;
 using CommunityToolkit.Mvvm.ComponentModel;
 using MahApps.Metro.Controls;
 using Newtonsoft.Json;
@@ -519,9 +520,21 @@ namespace EasyFarm.Classes
         public string ChatEvent
         {
             get { return _chatEvent; }
-            set { SetProperty(ref _chatEvent, value); }
+            set
+            {
+                // Only messages from now on count for the new text.
+                if (SetProperty(ref _chatEvent, value)) HandledChatId = ChatEntry.LatestId;
+            }
         }
 
+        /// <summary>
+        ///     The newest chat line that can no longer trigger this action, unless a period is set.
+        /// </summary>
+        internal long HandledChatId { get; set; } = ChatEntry.LatestId;
+
+        /// <summary>
+        ///     How long a chat message keeps triggering the action. Zero: each message triggers it once.
+        /// </summary>
         public TimeSpan? ChatEventPeriod
         {
             get { return _chatEventPeriod; }

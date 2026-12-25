@@ -24,6 +24,14 @@ namespace MemoryAPI.Memory
         /// <summary>Reports a problem with controlling the game. Raised on any thread.</summary>
         public event Action<string> Warning;
 
+        /// <summary>Reports the state of the chat connection. Raised on any thread.</summary>
+        public event Action<ChatStatus> ChatStatusChanged;
+
+        protected void OnChatStatusChanged(ChatStatus status)
+        {
+            ChatStatusChanged?.Invoke(status);
+        }
+
         protected void OnWarning(string message)
         {
             Warning?.Invoke(message);

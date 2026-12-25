@@ -28,6 +28,7 @@ using System.Threading.Tasks;
 using System.Windows.Input;
 using EasyFarm.Handlers;
 using MahApps.Metro.Controls;
+using MemoryAPI.Chat;
 using Application = System.Windows.Application;
 
 namespace EasyFarm.ViewModels
@@ -68,6 +69,7 @@ namespace EasyFarm.ViewModels
 
             AppServices.RegisterEvent<Events.TitleEvent>(this, e => MainWindowTitle = e.Message);
             AppServices.RegisterEvent<Events.StatusBarEvent>(this, e => StatusBarText = e.Message);
+            AppServices.RegisterEvent<Events.ChatStatusEvent>(this, e => ShowChatStatus(e.Status));
             AppServices.RegisterEvent<Events.PauseEvent>(this, x => StopEngine());
             AppServices.RegisterEvent<Events.ResumeEvent>(this, x => StartEngine());
             AppServices.RegisterEvent<Events.ConfigLoadedEvent>(this, x => OnPropertyChanged(nameof(MinimizeToTray)));
@@ -95,6 +97,17 @@ namespace EasyFarm.ViewModels
             set { SetProperty(ref _statusBarText, value); }
         }
 
+        private string _chatStatusText = "";
+
+        /// <summary>
+        ///     Whether chat triggers can work; empty while no character is selected.
+        /// </summary>
+        public string ChatStatusText
+        {
+            get { return _chatStatusText; }
+            set { SetProperty(ref _chatStatusText, value); }
+        }
+
         /// <summary>
         ///     Tells whether the bot is working or not.
         /// </summary>
@@ -119,6 +132,37 @@ namespace EasyFarm.ViewModels
             {
                 Config.Instance.MinimizeToTray = value;
                 OnPropertyChanged();
+            }
+        }
+
+        private void ShowChatStatus(ChatStatus status)
+        {
+            switch (status)
+            {
+                case ChatStatus.Connecting:
+                    ChatStatusText = "Chat: connecting";
+                    break;
+                case ChatStatus.Connected:
+                    ChatStatusText = "Chat: connected";
+                    LogViewModel.Write("Chat connected");
+                    break;
+                case ChatStatus.Reconnecting:
+                    ChatStatusText = "Chat: reconnecting";
+                    LogViewModel.Write("The chat connection was lost; connecting again");
+                    break;
+                case ChatStatus.NotConnected:
+                    ChatStatusText = "Chat: not connected";
+                    LogViewModel.Write("Chat triggers do not work: the EasyFarm addon does not answer. " +
+                                       "Is addons\\EasyFarm copied to Windower's addons folder?");
+                    break;
+                case ChatStatus.Outdated:
+                    ChatStatusText = "Chat: addon outdated";
+                    LogViewModel.Write("Chat triggers do not work: the EasyFarm addon is outdated. " +
+                                       "Copy addons\\EasyFarm to Windower's addons folder again.");
+                    break;
+                default:
+                    ChatStatusText = "";
+                    break;
             }
         }
 

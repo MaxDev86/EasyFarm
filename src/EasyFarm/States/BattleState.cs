@@ -20,10 +20,7 @@ using System.Linq;
 using EasyFarm.Classes;
 using MemoryAPI;
 using MemoryAPI.Chat;
-using System;
 using EasyFarm.ViewModels;
-using System.Text.RegularExpressions;
-using System.Collections.Generic;
 using EasyFarm.UserSettings;
 
 namespace EasyFarm.States
@@ -34,6 +31,9 @@ namespace EasyFarm.States
     public class BattleState : AgentState
     {
         private readonly RestState _restState;
+
+        /// <summary>The newest chat line that has been checked.</summary>
+        private long _handledChatId = ChatEntry.LatestId;
 
         public BattleState(StateMemory fface) : base(fface)
         {
@@ -64,6 +64,9 @@ namespace EasyFarm.States
         {
             Player.Stand(EliteApi);
             EliteApi.Navigator.Reset();
+
+            // Those are about an earlier target.
+            _handledChatId = ChatEntry.LatestId;
         }
 
         public override void Run()
@@ -79,17 +82,20 @@ namespace EasyFarm.States
 
         private void ShouldRecycleBattleStateCheck()
         {
-            var chatEntries = EliteApi.Chat.ChatEntries.ToList();
-            var invalidTargetPattern = new Regex("Unable to see");
+            var latestId = ChatEntry.LatestId;
 
-            List<ChatEntry> matches = chatEntries
-                .Where(x => invalidTargetPattern.IsMatch(x.Text)).ToList();
+            // Players may write the same words.
+            var isUnseen = EliteApi.Chat.ChatEntries.Any(x =>
+                x.Id > _handledChatId && !x.IsFromPlayer && x.Text.Contains("Unable to see"));
 
-            foreach (ChatEntry m in matches.Where(x => x.Timestamp.ToString() == DateTime.Now.ToString()))
+            if (isUnseen)
             {
                 EliteApi.Windower.SendString(Constants.AttackOff);
                 LogViewModel.Write("Recycled battle stance to properly engage the target.");
             }
+
+            // Not earlier: a command that could not be sent is tried again.
+            _handledChatId = latestId;
         }
     }
 }

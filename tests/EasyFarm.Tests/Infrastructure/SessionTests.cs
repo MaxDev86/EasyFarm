@@ -13,6 +13,7 @@ using EasyFarm.Tests.TestTypes.Mocks;
 using EasyFarm.UserSettings;
 using EasyFarm.ViewModels;
 using FFXI.Memory;
+using MemoryAPI.Chat;
 using MemoryAPI.Resources;
 using Xunit;
 
@@ -247,6 +248,22 @@ namespace EasyFarm.Tests.Infrastructure
                 Assert.Equal("Program paused.", master.StatusBarText);
                 Assert.False(master.IsWorking);
             });
+        }
+
+        [Fact]
+        public void ChatConnectionIsShown()
+        {
+            var master = new MasterViewModel(null);
+            Assert.Empty(master.ChatStatusText);
+
+            AppServices.SendChatStatus(ChatStatus.NotConnected);
+            Assert.Equal("Chat: not connected", master.ChatStatusText);
+
+            AppServices.SendChatStatus(ChatStatus.Connected);
+            Assert.Equal("Chat: connected", master.ChatStatusText);
+
+            AppServices.SendChatStatus(ChatStatus.None);
+            Assert.Empty(master.ChatStatusText);
         }
 
         private static void RunWithMasterViewModel(IState state, Action<MasterViewModel> test)

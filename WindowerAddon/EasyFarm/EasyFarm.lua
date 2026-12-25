@@ -1,38 +1,97 @@
 _addon.name = 'EasyFarm'
 _addon.author = 'EasyFarm'
-_addon.version = '1.0'
+_addon.version = '2.0'
 _addon.commands = {'easyfarm'}
 
 -- Forwards the chat log to the EasyFarm application so actions can react to it.
 -- EasyFarm loads this addon and sends: //easyfarm connect <port> <token>
--- Datagrams (loopback UDP): EF1|<token>|H|  greeting,  EF1|<token>|C|<text>  chat line
+-- Several EasyFarm windows can be connected at the same time. The addon unloads itself once
+-- the last one is gone.
+--
+-- Datagrams (loopback UDP), addon to application:
+--   EF2|<token>|H|               still here; sent on connecting and then regularly
+--   EF2|<token>|C|<mode>|<text>  chat line
+-- Application to addon:
+--   EF2|<token>|A                answer to H
+--   EF2|<token>|D                disconnect
 
 local socket = require('socket')
 
+local HEARTBEAT_SECONDS = 5
+local TIMEOUT_SECONDS = 30
+local UNLOAD_SECONDS = 5
+
 local udp = assert(socket.udp())
+assert(udp:setsockname('127.0.0.1', 0))
 udp:settimeout(0)
 
-local port = nil
-local token = nil
+-- By token: the port to send to and when the application was last heard from.
+local connections = {}
+local next_heartbeat = 0
+local unload_at = nil
 
-local function send(kind, text)
-    if port then
-        udp:sendto('EF1|' .. token .. '|' .. kind .. '|' .. text, '127.0.0.1', port)
+local function send(token, kind, payload)
+    udp:sendto('EF2|' .. token .. '|' .. kind .. '|' .. payload, '127.0.0.1', connections[token].port)
+end
+
+local function disconnect(token)
+    connections[token] = nil
+    -- Not at once: the same character may be about to be selected again.
+    if not next(connections) then unload_at = os.clock() + UNLOAD_SECONDS end
+end
+
+local function receive()
+    for _ = 1, 20 do
+        local data = udp:receive()
+        if not data then return end
+
+        local token, kind = data:match('^EF2|(%w+)|(%u)$')
+        if token and connections[token] then
+            if kind == 'A' then
+                connections[token].heard_at = os.clock()
+            elseif kind == 'D' then
+                disconnect(token)
+            end
+        end
     end
 end
 
-windower.register_event('addon command', function(command, new_port, new_token)
-    command = command and command:lower()
-    if command == 'connect' and tonumber(new_port) and new_token then
-        port, token = tonumber(new_port), new_token
-        send('H', '')
-    elseif command == 'disconnect' then
-        port, token = nil, nil
+windower.register_event('addon command', function(command, port, token)
+    port = tonumber(port)
+    if command and command:lower() == 'connect' and port and token and token:match('^%w+$') then
+        connections[token] = {port = port, heard_at = os.clock()}
+        unload_at = nil
+        send(token, 'H', '')
     end
 end)
 
-windower.register_event('incoming text', function(original)
+windower.register_event('incoming text', function(original, _, mode)
     if original and original ~= '' then
-        send('C', original:sub(1, 1000))
+        for token in pairs(connections) do
+            send(token, 'C', tostring(mode or 0) .. '|' .. original:sub(1, 1000))
+        end
+    end
+end)
+
+windower.register_event('prerender', function()
+    local now = os.clock()
+    if unload_at and now >= unload_at then
+        unload_at = nil
+        windower.send_command('lua unload EasyFarm')
+        return
+    end
+
+    if not next(connections) then return end
+    receive()
+
+    if now < next_heartbeat then return end
+    next_heartbeat = now + HEARTBEAT_SECONDS
+
+    for token, connection in pairs(connections) do
+        if now - connection.heard_at > TIMEOUT_SECONDS then
+            disconnect(token)
+        else
+            send(token, 'H', '')
+        end
     end
 end)
