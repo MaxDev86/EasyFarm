@@ -139,8 +139,7 @@ namespace MemoryAPI.Memory
 
         private bool TryPress(Keys key)
         {
-            // Pressed again before it was released.
-            _releasing.Remove(key);
+            // A pending release of the same key goes first too, so a press that fails cannot cancel it.
             if (!IsReady(out _)) return false;
 
             var wasHeld = !_held.Add(key);

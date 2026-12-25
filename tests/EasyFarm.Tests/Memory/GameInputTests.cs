@@ -83,17 +83,33 @@ namespace EasyFarm.Tests.Memory
         }
 
         [Fact]
-        public void PressingAKeyAgainCancelsItsRelease()
+        public void PressingAKeyAgainReleasesItFirst()
         {
             _sut.KeyDown(Keys.NUMPAD8);
             _sut.RejectedKeys = int.MaxValue;
             _sut.KeyUp(Keys.NUMPAD8);
-            _sut.KeyDown(Keys.NUMPAD8);
 
             _sut.RejectedKeys = 0;
-            Thread.Sleep(300);
+            _sut.KeyDown(Keys.NUMPAD8);
 
-            AssertWritten("+NUMPAD8");
+            AssertWritten("+NUMPAD8", "-NUMPAD8", "+NUMPAD8");
+        }
+
+        [Theory]
+        [InlineData(new[] { Keys.NUMPAD8 })]
+        [InlineData(new[] { Keys.NUMPAD8, Keys.NUMPAD2 })]
+        public void AFailedPressDoesNotCancelTheRelease(Keys[] held)
+        {
+            foreach (var key in held) _sut.KeyDown(key);
+            _sut.RejectedKeys = int.MaxValue;
+            _sut.ReleaseAll();
+
+            _sut.KeyDown(Keys.NUMPAD8);
+            _sut.KeyPress(Keys.NUMPAD8);
+
+            _sut.RejectedKeys = 0;
+            Assert.True(SpinWait.SpinUntil(() => _sut.Written.Count == 2 * held.Length, 5000));
+            Assert.Equal(held.Length, _sut.Written.Count(x => x.StartsWith("-")));
         }
 
         [Fact]
