@@ -4,9 +4,13 @@ using FFXI.Memory;
 namespace MemoryAPI.Memory
 {
     /// <summary>
-    /// Serializes access to Windower's keyboard channel. It holds a single record, so writes
-    /// from the bot, UI and chat threads would otherwise overwrite each other.
+    /// Serializes access to Windower's keyboard channel, which the bot, UI and chat threads share.
     /// </summary>
+    /// <remarks>
+    /// The channel passes on one event at a time: a write waits until Windower has taken the previous one, and
+    /// the lock keeps two threads from writing at once. A held key does not occupy the channel. Windower keeps
+    /// it in its own key table until the key-up, so commands can be sent while the character is moving.
+    /// </remarks>
     public class GameInput
     {
         private const int KeyPressMilliseconds = 50;
