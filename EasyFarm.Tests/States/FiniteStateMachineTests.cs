@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using EasyFarm.Infrastructure;
 using EasyFarm.States;
@@ -172,6 +173,55 @@ namespace EasyFarm.Tests.States
             Assert.True(SpinWait.SpinUntil(sut.Stop, 5000));
             Assert.True(Session.Close(memory, new GameEngine(memory, sut)));
             Assert.True(memory.IsDisposed);
+        }
+
+        [Theory]
+        [InlineData(true, "Enter Enter")]
+        [InlineData(false, "Enter Exit")] // Such as standing up when there is no more need to rest.
+        public void AStateThatWasActiveWhenStoppedIsEnteredAgainOrExited(bool isStillRunnable, string expected)
+        {
+            var state = new RecordingState { IsRunnable = true };
+            var sut = new FiniteStateMachine(MockEliteAPI.AsMemoryApi(), new[] { state });
+
+            RunPasses(sut, state);
+            state.IsRunnable = isStillRunnable;
+            RunPasses(sut, state);
+
+            Assert.Equal(expected, string.Join(" ", state.Transitions));
+        }
+
+        private static void RunPasses(FiniteStateMachine sut, RecordingState state)
+        {
+            var target = state.Checks + 3;
+            Assert.True(sut.Start());
+            Assert.True(SpinWait.SpinUntil(() => state.Checks >= target, 5000));
+            Assert.True(sut.Stop());
+        }
+
+        private class RecordingState : BaseState
+        {
+            private int _checks;
+
+            public RecordingState()
+            {
+                Enabled = true;
+            }
+
+            public bool IsRunnable { get; set; }
+
+            public int Checks => Volatile.Read(ref _checks);
+
+            public List<string> Transitions { get; } = new List<string>();
+
+            public override bool Check()
+            {
+                Interlocked.Increment(ref _checks);
+                return IsRunnable;
+            }
+
+            public override void Enter() => Transitions.Add("Enter");
+
+            public override void Exit() => Transitions.Add("Exit");
         }
 
         private class DisposableMemory : MockEliteAPIAdapter, IDisposable

@@ -37,7 +37,14 @@ namespace EasyFarm.States
         /// </summary>
         private const int MaxConsecutiveFailures = 10;
 
+        /// <summary>
+        /// Whether each state still has to be exited. Kept between runs: a machine stopped while the character
+        /// rests must still make it stand up when the next run has no need to rest.
+        /// </summary>
         private readonly TypeCache<bool> _cache = new TypeCache<bool>();
+
+        /// <summary>The active states that were entered during this run.</summary>
+        private readonly HashSet<IState> _entered = new HashSet<IState>();
         private readonly IMemoryAPI _fface;
         private readonly List<IState> _states = new List<IState>();
         private CancellationTokenSource _cancellation;
@@ -101,6 +108,7 @@ namespace EasyFarm.States
         {
             if (!Stop()) return false;
             ReEnableStartState();
+            _entered.Clear();
             _isEnding = false;
 
             _cancellation = new CancellationTokenSource();
@@ -267,12 +275,17 @@ namespace EasyFarm.States
 
                 var isRunnable = mc.Check();
 
-                // Run last state's exits method.
-                if (_cache[mc] != isRunnable)
+                if (isRunnable && !_entered.Contains(mc))
                 {
-                    if (isRunnable) mc.Enter();
-                    else mc.Exit();
-                    _cache[mc] = isRunnable;
+                    mc.Enter();
+                    _entered.Add(mc);
+                    _cache[mc] = true;
+                }
+                else if (!isRunnable && _cache[mc])
+                {
+                    mc.Exit();
+                    _entered.Remove(mc);
+                    _cache[mc] = false;
                 }
 
                 if (isRunnable) mc.Run();
