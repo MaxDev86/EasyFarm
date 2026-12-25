@@ -19,7 +19,7 @@ namespace MemoryAPI.Memory
             _thirdParty = thirdParty;
         }
 
-        public bool TrySendString(string command, out string error)
+        public virtual bool TrySendString(string command, out string error)
         {
             lock (_lock) return _thirdParty.TrySendString(command, out error);
         }

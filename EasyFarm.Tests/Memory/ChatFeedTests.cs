@@ -1,10 +1,13 @@
 using System;
+using System.Collections.Concurrent;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using MemoryAPI.Chat;
+using MemoryAPI.Memory;
 using Xunit;
 
 namespace EasyFarm.Tests.Memory
@@ -56,6 +59,53 @@ namespace EasyFarm.Tests.Memory
 
             Assert.True(SpinWait.SpinUntil(() => _sut.ChatEntries.LastOrDefault()?.Text == "599", 5000));
             Assert.InRange(_sut.ChatEntries.Count, 1, 500);
+        }
+
+        [Fact]
+        public async Task DisposeWaitsForAConnectBeingSentAndNoneFollows()
+        {
+            var input = new BlockingInput();
+            var feed = new ChatFeed(input) { ConnectInterval = TimeSpan.FromMilliseconds(20) };
+            feed.Start();
+            Assert.True(input.IsConnecting.Wait(5000));
+
+            var dispose = Task.Run(feed.Dispose);
+            await Task.Delay(200);
+            Assert.False(dispose.IsCompleted);
+
+            input.Continue.Set();
+            await dispose.WaitAsync(TimeSpan.FromSeconds(5));
+            var sent = input.Sent.Count;
+            await Task.Delay(200);
+
+            Assert.Equal(sent, input.Sent.Count);
+            Assert.Single(input.Sent, x => x.StartsWith("//easyfarm connect"));
+        }
+
+        private class BlockingInput : GameInput
+        {
+            public BlockingInput() : base(null)
+            {
+            }
+
+            public ConcurrentQueue<string> Sent { get; } = new ConcurrentQueue<string>();
+
+            public ManualResetEventSlim IsConnecting { get; } = new ManualResetEventSlim();
+
+            public ManualResetEventSlim Continue { get; } = new ManualResetEventSlim();
+
+            public override bool TrySendString(string command, out string error)
+            {
+                error = null;
+                if (command.StartsWith("//easyfarm connect"))
+                {
+                    IsConnecting.Set();
+                    Continue.Wait();
+                }
+
+                Sent.Enqueue(command);
+                return true;
+            }
         }
 
         private void Send(string datagram)

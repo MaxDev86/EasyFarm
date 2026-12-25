@@ -25,12 +25,15 @@ namespace MemoryAPI.Chat
         private const int ConnectAttempts = 5;
         private const string Protocol = "EF1";
 
-        private static readonly TimeSpan ConnectInterval = TimeSpan.FromSeconds(2);
-
         private readonly GameInput _input;
         private readonly UdpClient _listener;
         private readonly CancellationTokenSource _cancellation = new CancellationTokenSource();
         private volatile bool _isConnected;
+
+        /// <summary>
+        /// Held while asking the addon to connect, so that no such request is sent once the feed is disposed.
+        /// </summary>
+        private readonly object _connectLock = new object();
 
         static ChatFeed()
         {
@@ -45,6 +48,9 @@ namespace MemoryAPI.Chat
         }
 
         public ConcurrentQueue<ChatEntry> ChatEntries { get; } = new ConcurrentQueue<ChatEntry>();
+
+        /// <summary>The pause before each attempt to connect.</summary>
+        public TimeSpan ConnectInterval { get; set; } = TimeSpan.FromSeconds(2);
 
         /// <summary>True once the addon has answered.</summary>
         public bool IsConnected => _isConnected;
@@ -72,7 +78,12 @@ namespace MemoryAPI.Chat
                 for (var i = 0; i < ConnectAttempts && !_isConnected; i++)
                 {
                     await Task.Delay(ConnectInterval, _cancellation.Token);
-                    _input.TrySendString($"//easyfarm connect {Port} {Token}", out _);
+
+                    lock (_connectLock)
+                    {
+                        if (_cancellation.IsCancellationRequested) return;
+                        _input.TrySendString($"//easyfarm connect {Port} {Token}", out _);
+                    }
                 }
             }
             catch (OperationCanceledException)
@@ -122,10 +133,17 @@ namespace MemoryAPI.Chat
             while (ChatEntries.Count > MaxEntries) ChatEntries.TryDequeue(out _);
         }
 
+        /// <summary>
+        /// Disconnects the addon. Waits for a connect request that is being sent; none follows afterwards.
+        /// </summary>
         public void Dispose()
         {
-            if (_cancellation.IsCancellationRequested) return;
-            _cancellation.Cancel();
+            lock (_connectLock)
+            {
+                if (_cancellation.IsCancellationRequested) return;
+                _cancellation.Cancel();
+            }
+
             if (_isConnected) _input?.TrySendString("//easyfarm disconnect", out _);
             _listener.Dispose();
         }
