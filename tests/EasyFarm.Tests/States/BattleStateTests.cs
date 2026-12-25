@@ -197,6 +197,21 @@ namespace EasyFarm.Tests.States
             }
 
             [Fact]
+            public void ALineThatArrivesWhileCheckingIsLeftForTheNextPass()
+            {
+                FindBattleActions();
+                BattleState sut = CreateSut();
+                WriteChat("Something else", 0, DateTime.Now);
+                var late = new ChatEntry { Text = "Unable to see the Mandragora.", Mode = 122, Timestamp = DateTime.Now };
+                sut.Run();
+                Assert.Null(MockEliteAPI.Windower.LastCommand);
+
+                MockEliteAPI.Chat.ChatEntries.Enqueue(late);
+                sut.Run();
+                Assert.Equal(Constants.AttackOff, MockEliteAPI.Windower.LastCommand);
+            }
+
+            [Fact]
             public void PlayersAndEarlierTargetsDoNotCountAsUnseen()
             {
                 FindBattleActions();

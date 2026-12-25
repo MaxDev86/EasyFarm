@@ -82,20 +82,19 @@ namespace EasyFarm.States
 
         private void ShouldRecycleBattleStateCheck()
         {
-            var latestId = ChatEntry.LatestId;
+            // A copy, because lines keep arriving; those are left for the next pass.
+            var entries = EliteApi.Chat.ChatEntries.Where(x => x.Id > _handledChatId).ToList();
+            if (entries.Count == 0) return;
 
             // Players may write the same words.
-            var isUnseen = EliteApi.Chat.ChatEntries.Any(x =>
-                x.Id > _handledChatId && !x.IsFromPlayer && x.Text.Contains("Unable to see"));
-
-            if (isUnseen)
+            if (entries.Any(x => !x.IsFromPlayer && x.Text.Contains("Unable to see")))
             {
                 EliteApi.Windower.SendString(Constants.AttackOff);
                 LogViewModel.Write("Recycled battle stance to properly engage the target.");
             }
 
             // Not earlier: a command that could not be sent is tried again.
-            _handledChatId = latestId;
+            _handledChatId = entries.Max(x => x.Id);
         }
     }
 }
