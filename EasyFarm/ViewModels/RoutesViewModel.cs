@@ -50,7 +50,11 @@ namespace EasyFarm.ViewModels
             RecordHeader = "Record";
             ViewName = "Routes";
 
-            AppServices.RegisterEvent<Events.ConfigLoadedEvent>(this, x => RefreshRoute());
+            AppServices.RegisterEvent<Events.ConfigLoadedEvent>(this, x =>
+            {
+                StopRecording();
+                RefreshRoute();
+            });
             AppServices.RegisterEvent<Events.SessionChangedEvent>(this, x => RecordHeader = "Record");
         }
 
@@ -67,8 +71,9 @@ namespace EasyFarm.ViewModels
 
         private void PathRecorder_OnPositionAdded(PathRecorder recorder, Position position)
         {
-            // Not Invoke: the UI thread waits for the recorder when it stops it.
             var route = Route;
+
+            // Not Invoke: the UI thread waits for the recorder when it stops it.
             DispatcherFactory()?.BeginInvoke(() =>
             {
                 // Recording may have ended, or another route been loaded, in the meantime.
@@ -132,6 +137,8 @@ namespace EasyFarm.ViewModels
         /// </summary>
         private void ClearRoute()
         {
+            // The route also loses its zone, which is only set when recording starts.
+            StopRecording();
             Config.Instance.Route.Reset();
         }
 
@@ -166,10 +173,26 @@ namespace EasyFarm.ViewModels
             }
             else
             {
-                PathRecorder.OnPositionAdded -= PathRecorder_OnPositionAdded;
-                PathRecorder.Stop();
-                RecordHeader = "Record";
+                StopRecording();
             }
+        }
+
+        private void StopRecording()
+        {
+            if (PathRecorder == null) return;
+            PathRecorder.OnPositionAdded -= PathRecorder_OnPositionAdded;
+            PathRecorder.Stop();
+            RecordHeader = "Record";
+        }
+
+        /// <summary>
+        ///     Replaces the route. Recording ends, as it would go on in a route that may be for another zone.
+        /// </summary>
+        protected void UseRoute(Route route)
+        {
+            StopRecording();
+            Config.Instance.Route = route;
+            RefreshRoute();
         }
 
         /// <summary>
@@ -191,8 +214,7 @@ namespace EasyFarm.ViewModels
 
             if (isRouteLoaded)
             {
-                Config.Instance.Route = route;
-                RefreshRoute();
+                UseRoute(route);
                 AppServices.InformUser("Path has been loaded.");
             }
             else
