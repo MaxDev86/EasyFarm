@@ -23,14 +23,28 @@ namespace EasyFarm.Persistence
 {
     public class JsonPersister : IPersister
     {
+        /// <summary>
+        /// Writes the value to the file. When that fails, an existing file is left as it was.
+        /// </summary>
         public void Serialize<T>(string fileName, T value)
         {
             JsonSerializer jsonSerializer = new JsonSerializer();
+            var temporaryFileName = fileName + ".tmp";
 
-            using (StreamWriter streamWriter = new StreamWriter(fileName))
-            using (JsonWriter jsonTextWriter = new JsonTextWriter(streamWriter))
+            try
             {
-                jsonSerializer.Serialize(jsonTextWriter, value);
+                using (StreamWriter streamWriter = new StreamWriter(temporaryFileName))
+                using (JsonWriter jsonTextWriter = new JsonTextWriter(streamWriter))
+                {
+                    jsonSerializer.Serialize(jsonTextWriter, value);
+                }
+
+                File.Move(temporaryFileName, fileName, true);
+            }
+            catch
+            {
+                File.Delete(temporaryFileName);
+                throw;
             }
         }
 

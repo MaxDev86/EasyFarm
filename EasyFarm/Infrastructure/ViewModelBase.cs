@@ -112,7 +112,6 @@ namespace EasyFarm.Infrastructure
             var hasStopped = engine?.Stop() ?? true;
             if (wasWorking) AppServices.SendPauseEvent();
             hasStopped &= PathRecorder?.Stop() ?? true;
-            _profile?.Save(Config.Instance);
 
             if (!hasStopped)
             {
@@ -124,11 +123,24 @@ namespace EasyFarm.Infrastructure
                 return false;
             }
 
+            // Not earlier: a running bot still changes the settings.
+            _profile?.Save(Config.Instance);
+
             (FFACE as IDisposable)?.Dispose();
             FFACE = null;
             PathRecorder = null;
             _profile = null;
             return true;
+        }
+
+        /// <summary>
+        /// Does what is still possible for a session that cannot be closed, right before the program ends:
+        /// releases the keys and saves the settings.
+        /// </summary>
+        public static void AbandonSession()
+        {
+            FFACE?.Navigator.Reset();
+            _profile?.Save(Config.Instance);
         }
 
         private static void AutoLoadSettings()

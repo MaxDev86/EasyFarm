@@ -35,15 +35,15 @@ namespace EasyFarm.Infrastructure
         public TimeSpan RetryInterval { get; set; } = TimeSpan.FromSeconds(1);
 
         /// <summary>
-        /// Closes the session when the program can no longer be kept open. The keys are released even when the
-        /// bot does not stop.
+        /// Closes the session when the program can no longer be kept open. The keys are released and the settings
+        /// saved even when the bot does not stop.
         /// </summary>
         public static void CloseNow()
         {
             if (ViewModelBase.CloseSession()) return;
 
             Logger.Log(new LogEntry(LoggingEventType.Warning, "Exiting although the session could not be closed; releasing the keys"));
-            ViewModelBase.FFACE?.Navigator.Reset();
+            ViewModelBase.AbandonSession();
         }
 
         private void OnClosing(object sender, CancelEventArgs e)

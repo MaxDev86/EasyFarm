@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using System.Runtime.ExceptionServices;
 using System.Windows;
@@ -84,25 +85,29 @@ namespace EasyFarm.Tests.Infrastructure
             {
                 Assert.False(isClosed());
                 Assert.False(memory.IsDisposed);
+                Assert.False(File.Exists(memory.ProfileName));
 
                 state.Release();
                 Assert.True(PumpUntil(isClosed));
                 Assert.True(memory.IsDisposed);
+                Assert.True(File.Exists(memory.ProfileName));
                 Assert.Null(ViewModelBase.FFACE);
             });
         }
 
         [Fact]
-        public void TheKeysAreReleasedWhenTheSessionCannotBeClosed()
+        public void TheKeysAreReleasedAndSettingsSavedWhenTheSessionCannotBeClosed()
         {
             CloseWindowWhileStuck((memory, state, isClosed) =>
             {
                 Assert.True(PumpUntil(isClosed));
+                Assert.False(File.Exists(memory.ProfileName));
 
                 memory.Navigator = new MockNavigatorTools { IsRunning = true };
                 SessionCloser.CloseNow();
 
                 Assert.False(((MockNavigatorTools)memory.Navigator).IsRunning);
+                Assert.True(File.Exists(memory.ProfileName));
                 Assert.False(memory.IsDisposed);
             });
         }
@@ -113,9 +118,10 @@ namespace EasyFarm.Tests.Infrastructure
             var thread = new Thread(() =>
             {
                 var state = new StuckState();
+                var memory = new RecordingMemory("game", new List<string>());
+                memory.Player = new MockPlayerTools { Name = "Test" + Guid.NewGuid().ToString("N") };
                 try
                 {
-                    var memory = new RecordingMemory("game", new List<string>());
                     Assert.True(ViewModelBase.SetSession(memory));
                     var machine = new FiniteStateMachine(memory, new[] { state }) { StopTimeout = TimeSpan.FromMilliseconds(600) };
                     Session.Engine = new GameEngine(memory, machine);
@@ -138,6 +144,7 @@ namespace EasyFarm.Tests.Infrastructure
                     state.Release();
                     SpinWait.SpinUntil(ViewModelBase.CloseSession, 5000);
                     ViewModelBase.AbilityService = new AbilityService(null);
+                    File.Delete(memory.ProfileName);
                     Dispatcher.CurrentDispatcher.InvokeShutdown();
                 }
             }) { IsBackground = true };
@@ -209,6 +216,8 @@ namespace EasyFarm.Tests.Infrastructure
             {
                 _calls.Add(_name + " connects");
             }
+
+            public string ProfileName => Player.Name + ".eup";
 
             public bool IsDisposed { get; private set; }
 
