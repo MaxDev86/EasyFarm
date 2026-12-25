@@ -30,7 +30,17 @@ Existing `.eup` settings and `.ewl` routes still load.
   character's route.
 - An unreadable profile is kept as a `.bad` file. If that copy cannot be made, settings are
   not saved automatically for that character, so the original stays intact.
-- Pausing, restarting and switching characters wait for the bot's threads to end.
+- Pausing, restarting, switching characters and closing the program wait for the bot's
+  threads to end. The program shows "paused" only once they have.
+- Routes with waypoints more than 15 yalms apart are followed correctly, including the way
+  from the last waypoint back to the first on a circular route.
+- A character without a profile starts from the default settings instead of taking over the
+  previous character's.
+- Every tab shows newly loaded settings.
+- Recording ends when the route is cleared or replaced.
+- Targeted battle actions that fail or are interrupted no longer count as used.
+- A character that was resting when the bot was paused stands up again after a restart.
+- Commands that cannot be sent to the game are retried instead of being skipped.
 - Very short casts are no longer mistaken for interrupted ones.
 - The bot keeps running through zoning and temporary read errors.
 - Units are read from the selected client after switching characters.

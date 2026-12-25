@@ -73,7 +73,13 @@ namespace EasyFarm.Handlers
                 return;
             }
 
-            ViewModelBase.SetSession(fface);
+            if (!ViewModelBase.SetSession(fface))
+            {
+                fface.Dispose();
+                LogViewModel.Write("The bot is still stopping, so the character was not changed");
+                AppServices.InformUser("Still stopping. Please select the character again in a moment.");
+                return;
+            }
 
             // Tell the user the program has loaded the player's data
             AppServices.InformUser("Bot Loaded: " + fface.Player.Name);

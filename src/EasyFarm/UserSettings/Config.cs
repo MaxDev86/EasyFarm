@@ -32,7 +32,7 @@ namespace EasyFarm.UserSettings
     /// </summary>
     public class Config : ViewModelBase
     {
-        private static Lazy<Config> _lazy = new Lazy<Config>(() => new Config());
+        private static Lazy<Config> _lazy = new Lazy<Config>(CreateDefault);
 
         /// <summary>
         ///     Used to filter out aggroed mobs.
@@ -146,9 +146,14 @@ namespace EasyFarm.UserSettings
         /// </summary>
         public double WanderDistance = Constants.DetectionDistance;
 
-        static Config()
+        /// <summary>
+        ///     Creates the settings of a character that has none yet, including the empty battle lists.
+        /// </summary>
+        public static Config CreateDefault()
         {
-            Instance.Initialize();
+            var config = new Config();
+            config.Initialize();
+            return config;
         }
 
         public void Initialize()

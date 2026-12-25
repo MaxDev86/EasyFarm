@@ -32,8 +32,9 @@ namespace EasyFarm.Classes
         /// Callback for handling position added. 
         /// </summary>
         /// <param name="recorder">The recorder that read the position.</param>
+        /// <param name="recordingId">The recording it was read for; see <see cref="IsCurrent"/>.</param>
         /// <param name="position"></param>
-        public delegate void PositionAdded(PathRecorder recorder, Position position);
+        public delegate void PositionAdded(PathRecorder recorder, int recordingId, Position position);
 
         /// <summary>
         /// Fired when a position is recorded, on a background thread. Handlers must not wait for the
@@ -65,6 +66,11 @@ namespace EasyFarm.Classes
         private volatile bool _isRecording;
 
         /// <summary>
+        /// Changes with each start, so that a read left over from an earlier recording stays invalid.
+        /// </summary>
+        private volatile int _recordingId;
+
+        /// <summary>
         /// Create a new <see cref="PathRecorder"/> with saving and 
         /// loading features. 
         /// </summary>
@@ -82,6 +88,14 @@ namespace EasyFarm.Classes
         public bool IsRecording
         {
             get { return _isRecording; }
+        }
+
+        /// <summary>
+        /// Whether the given recording is still running: it was neither stopped nor followed by another.
+        /// </summary>
+        public bool IsCurrent(int recordingId)
+        {
+            return _isRecording && recordingId == _recordingId;
         }
 
         /// <summary>
@@ -103,6 +117,7 @@ namespace EasyFarm.Classes
         /// </summary>
         public void Start()
         {
+            if (!_isRecording) Interlocked.Increment(ref _recordingId);
             _isRecording = true;
             _recorder.Start();
         }
@@ -136,8 +151,10 @@ namespace EasyFarm.Classes
 
             try
             {
+                var recordingId = _recordingId;
+
                 // The timer can still deliver a tick after it was stopped.
-                if (!_isRecording) return;
+                if (!IsCurrent(recordingId)) return;
 
                 // Add a new waypoint only when we are not standing at 
                 // our last position. 
@@ -151,9 +168,10 @@ namespace EasyFarm.Classes
                     Z = pos.Z
                 };
 
-                if (!_isRecording) return;
+                // Recording may have been stopped, and even started again, during the read.
+                if (!IsCurrent(recordingId)) return;
 
-                AddNewPosition(position);
+                AddNewPosition(recordingId, position);
             }
             finally
             {
@@ -163,6 +181,11 @@ namespace EasyFarm.Classes
 
         public void AddNewPosition(Position position)
         {
+            AddNewPosition(_recordingId, position);
+        }
+
+        private void AddNewPosition(int recordingId, Position position)
+        {
             // Update the path if we've changed out position. Rotating our heading does not
             // count as the player moving. 
             if (_lastPosition == null ||
@@ -170,7 +193,7 @@ namespace EasyFarm.Classes
                 position.Z != _lastPosition.Z)
             {
                 // Fire positon added event. 
-                OnPositionAdded?.Invoke(this, position);
+                OnPositionAdded?.Invoke(this, recordingId, position);
                 _lastPosition = position;
             }
         }

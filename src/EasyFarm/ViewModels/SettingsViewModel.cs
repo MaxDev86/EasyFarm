@@ -29,6 +29,7 @@ namespace EasyFarm.ViewModels
         {
             RestoreDefaultsCommand = new RelayCommand(RestoreDefaults);
             ViewName = "Settings";
+            RefreshWhenConfigLoaded();
         }
 
         public ICommand RestoreDefaultsCommand { get; set; }

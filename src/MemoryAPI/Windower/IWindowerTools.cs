@@ -21,6 +21,10 @@ namespace MemoryAPI.Windower
 {
     public interface IWindowerTools
     {
+        /// <summary>Sends a command to the game.</summary>
+        /// <exception cref="GameStateUnavailableException">
+        /// Windower is busy or not running, so the command was not sent. Try again later.
+        /// </exception>
         void SendString(string stringToSend);
         void SendKeyPress(Keys key);
     }

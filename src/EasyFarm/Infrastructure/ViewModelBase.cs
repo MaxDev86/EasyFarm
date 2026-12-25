@@ -60,14 +60,23 @@ namespace EasyFarm.Infrastructure
         private static CharacterProfile _profile;
 
         /// <summary>
+        /// Name of the last attached character, whose settings are in use. Null when nobody was attached yet or
+        /// the name is unknown.
+        /// </summary>
+        private static string _settingsOwner;
+
+        /// <summary>
         /// Attach to a game session, replacing the current one.
         /// </summary>
         /// <param name="fface"></param>
-        public static void SetSession(IMemoryAPI fface)
+        /// <returns>
+        /// False when the current session is still being used by a running thread. It then stays in place, and
+        /// the new one is left untouched for the caller to dispose.
+        /// </returns>
+        public static bool SetSession(IMemoryAPI fface)
         {
-            if (fface == null) return;
-
-            CloseSession();
+            if (fface == null) return false;
+            if (!CloseSession()) return false;
 
             FFACE = fface;
 
@@ -84,40 +93,84 @@ namespace EasyFarm.Infrastructure
 
             // Not before this point: closing the session saves to the profile, even if it was never loaded.
             var name = FFACE.Player?.Name;
-            _profile = string.IsNullOrWhiteSpace(name) ? null : new CharacterProfile($"{name}.eup");
+            if (string.IsNullOrWhiteSpace(name)) name = null;
+            _profile = name == null ? null : new CharacterProfile($"{name}.eup");
+            if (_settingsOwner != null && _settingsOwner != name) ResetSettings();
+            _settingsOwner = name;
             AutoLoadSettings();
             AppServices.SendSessionChanged();
+            return true;
         }
 
         /// <summary>
         /// Stop controlling the current character, save its settings and detach from the game.
         /// </summary>
-        public static void CloseSession()
+        /// <returns>
+        /// False when a thread did not end in time. The session then stays attached, so that a later call can
+        /// finish closing it and nothing else can start before that thread has ended.
+        /// </returns>
+        public static bool CloseSession()
         {
-            if (FFACE == null) return;
+            if (FFACE == null) return true;
 
+            // Taken away for now, so that the pause event does not wait for it a second time.
             var engine = GameEngine;
             GameEngine = null;
 
             var wasWorking = engine?.IsWorking == true;
             var hasStopped = engine?.Stop() ?? true;
-            if (wasWorking) AppServices.SendPauseEvent();
             hasStopped &= PathRecorder?.Stop() ?? true;
+
+            // Back in place before the pause event, which would otherwise report a bot that has stopped.
+            if (!hasStopped) GameEngine = engine;
+            if (wasWorking) AppServices.SendPauseEvent();
+
+            if (!hasStopped)
+            {
+                Logger.Log(new LogEntry(LoggingEventType.Warning, "The bot or the route recorder did not stop in time; the session stays attached"));
+
+                // Recording has been stopped.
+                AppServices.SendSessionChanged();
+                return false;
+            }
+
+            // Not earlier: a running bot still changes the settings.
             _profile?.Save(Config.Instance);
 
-            if (hasStopped)
-            {
-                (FFACE as IDisposable)?.Dispose();
-            }
-            else
-            {
-                // Leaking the connection is harmless; taking it away from a running thread is not.
-                Logger.Log(new LogEntry(LoggingEventType.Warning, "The bot or the route recorder did not stop in time; the game connection stays open"));
-            }
-
+            (FFACE as IDisposable)?.Dispose();
             FFACE = null;
             PathRecorder = null;
             _profile = null;
+            return true;
+        }
+
+        /// <summary>
+        /// Does what is still possible for a session that cannot be closed, right before the program ends:
+        /// releases the keys and saves the settings.
+        /// </summary>
+        public static void AbandonSession()
+        {
+            FFACE?.Navigator.Reset();
+            _profile?.Save(Config.Instance);
+        }
+
+        /// <summary>
+        /// Lets every property be read again whenever other settings are loaded.
+        /// </summary>
+        protected void RefreshWhenConfigLoaded()
+        {
+            AppServices.RegisterEvent<Events.ConfigLoadedEvent>(this, x => OnPropertyChanged(string.Empty));
+        }
+
+        /// <summary>
+        /// Keeps the settings of one character from being used for, and saved to, another one. Settings made
+        /// before the first character is attached belong to nobody and are kept.
+        /// </summary>
+        private static void ResetSettings()
+        {
+            Config.Instance = Config.CreateDefault();
+            AppServices.SendConfigLoaded();
+            LogViewModel.Write("Another character was selected; the previous character's settings are no longer used");
         }
 
         private static void AutoLoadSettings()

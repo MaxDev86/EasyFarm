@@ -45,6 +45,11 @@ namespace EasyFarm.States
         /// </summary>
         public bool IsWorking;
 
+        /// <summary>
+        ///     Whether the bot was stopped and its threads have ended. Does not wait for them.
+        /// </summary>
+        public bool HasStopped => !IsWorking && _stateMachine.HasEnded && _playerMonitor.HasEnded;
+
         public GameEngine(IMemoryAPI fface) : this(fface, new FiniteStateMachine(fface))
         {
         }

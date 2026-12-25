@@ -50,6 +50,13 @@ namespace EasyFarm.Tests.Classes
             }
 
             [Fact]
+            public void WithEmptyCommand()
+            {
+                _battleAbility.Command = "";
+                VerifyActionNotUsable();
+            }
+
+            [Fact]
             public void WithTooLittleMp()
             {
                 _battleAbility.MpCost = 1;

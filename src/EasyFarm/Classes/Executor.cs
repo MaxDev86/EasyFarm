@@ -95,17 +95,16 @@ namespace EasyFarm.Classes
                 _fface.Navigator.Reset();
                 TimeWaiter.Pause(100);
 
-                if (ResourceHelper.IsSpell(action.AbilityType))
-                {
-                    CastSpell(action);
-                }
-                else
-                {
-                    CastAbility(action);
-                }
+                var isUsed = ResourceHelper.IsSpell(action.AbilityType)
+                    ? CastSpell(action)
+                    : CastAbility(action);
 
-                action.Usages++;
-                action.LastCast = DateTime.Now.AddSeconds(action.Recast);
+                // An interrupted spell, or one that never started, stays available for another try.
+                if (isUsed)
+                {
+                    action.Usages++;
+                    action.LastCast = DateTime.Now.AddSeconds(action.Recast);
+                }
 
                 TimeWaiter.Pause(Config.Instance.GlobalCooldown);
             }

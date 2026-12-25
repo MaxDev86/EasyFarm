@@ -58,7 +58,8 @@ namespace EasyFarm
         /// <param name="e"></param>
         protected override void OnExit(ExitEventArgs e)
         {
-            ViewModelBase.CloseSession();
+            // Already closed with the window, unless that failed or Windows is shutting down.
+            SessionCloser.CloseNow();
             _appBoot?.Container.Dispose();
 
             LogViewModel.Write("Application exiting");

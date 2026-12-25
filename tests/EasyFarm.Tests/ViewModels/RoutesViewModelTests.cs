@@ -1,8 +1,10 @@
 using System;
+using System.Linq;
 using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Windows.Threading;
 using EasyFarm.Classes;
+using EasyFarm.States;
 using EasyFarm.Tests.TestTypes.Mocks;
 using EasyFarm.UserSettings;
 using EasyFarm.ViewModels;
@@ -68,12 +70,120 @@ namespace EasyFarm.Tests.ViewModels
                 player.WaitForReads(1);
 
                 TestRoutes.Recorder.StopTimeout = TimeSpan.FromMilliseconds(100);
-                TestRoutes.CloseSession();
+                var isClosed = TestRoutes.CloseSession();
                 var wasDisposed = memory.IsDisposed;
                 player.Continue.Set();
 
+                Assert.False(isClosed);
                 Assert.False(wasDisposed);
+                Assert.Equal("Record", sut.RecordHeader);
+                Assert.True(SpinWait.SpinUntil(TestRoutes.CloseSession, 5000));
+                Assert.True(memory.IsDisposed);
             });
+        }
+
+        [Theory]
+        [InlineData("clear")]
+        [InlineData("load route")]
+        [InlineData("load settings")]
+        public void AReadFromBeforeTheRouteWasReplacedIsDroppedAfterRecordingAgain(string how)
+        {
+            RunOnUiThread(() =>
+            {
+                var sut = new TestRoutes();
+                var player = new WalkingPlayer();
+                sut.Attach(new DisposableMemory(player));
+                TestRoutes.Recorder.StopTimeout = TimeSpan.FromMilliseconds(100);
+                player.Continue.Reset();
+                sut.RecordCommand.Execute(null);
+                player.WaitForReads(1);
+
+                // The first read outlasts the stop and ends during the second recording.
+                ReplaceRoute(sut, how);
+                sut.RecordCommand.Execute(null);
+                Assert.True(TestRoutes.Recorder.IsRecording);
+                player.Continue.Set();
+
+                Assert.True(SpinWait.SpinUntil(() =>
+                {
+                    Pump();
+                    return sut.Route.Count >= 2;
+                }, 5000));
+                Assert.DoesNotContain(sut.Route, x => x.X == 1);
+            });
+        }
+
+        [Fact]
+        public void PositionsWaitingForTheUiThreadAreNotAddedAfterClearingAndRecordingAgain()
+        {
+            RunOnUiThread(() =>
+            {
+                var sut = new TestRoutes();
+                var player = new WalkingPlayer();
+                sut.Attach(new DisposableMemory(player));
+                sut.RecordCommand.Execute(null);
+                player.WaitForReads(3);
+
+                sut.ClearCommand.Execute(null);
+                TestRoutes.Recorder.Interval = 60000;
+                sut.RecordCommand.Execute(null);
+                Pump();
+
+                Assert.True(TestRoutes.Recorder.IsRecording);
+                Assert.Empty(sut.Route);
+            });
+        }
+
+        [Theory]
+        [InlineData("clear")]
+        [InlineData("load route")]
+        [InlineData("load settings")]
+        public void RecordingEndsWhenTheRouteIsReplaced(string how)
+        {
+            RunOnUiThread(() =>
+            {
+                var sut = new TestRoutes();
+                var player = new WalkingPlayer();
+                sut.Attach(new DisposableMemory(player));
+                sut.RecordCommand.Execute(null);
+                player.WaitForReads(3);
+
+                ReplaceRoute(sut, how);
+
+                // Neither the positions still waiting nor any later ones may reach the route.
+                Thread.Sleep(100);
+                Pump();
+
+                Assert.Empty(sut.Route);
+                Assert.False(TestRoutes.Recorder.IsRecording);
+                Assert.Equal("Record", sut.RecordHeader);
+
+                // Recording again adds each position once.
+                sut.RecordCommand.Execute(null);
+                Assert.True(SpinWait.SpinUntil(() =>
+                {
+                    Pump();
+                    return sut.Route.Count >= 3;
+                }, 5000));
+                Assert.Equal(sut.Route.Count, sut.Route.Select(x => x.X).Distinct().Count());
+            });
+        }
+
+        private static void ReplaceRoute(TestRoutes sut, string how)
+        {
+            switch (how)
+            {
+                case "clear":
+                    sut.ClearCommand.Execute(null);
+                    break;
+                case "load route":
+                    sut.LoadRoute(new Route());
+                    break;
+                default:
+                    Config.Instance.Route = new Route();
+                    AppServices.SendConfigLoaded();
+                    break;
+            }
         }
 
         private static void Pump()
@@ -120,6 +230,8 @@ namespace EasyFarm.Tests.ViewModels
             }
 
             public static PathRecorder Recorder => PathRecorder;
+
+            public void LoadRoute(Route route) => UseRoute(route);
 
             public void Attach(IMemoryAPI memory)
             {

@@ -59,6 +59,10 @@ namespace EasyFarm.Classes
             if (string.IsNullOrWhiteSpace(action.Name))
                 yield return Result.Fail("Must have name");
 
+            // Command Check: empty until the action has been auto-filled.
+            if (string.IsNullOrWhiteSpace(action.Command))
+                yield return Result.Fail("Must have command");
+
             // MP Check
             if (action.MpCost > fface.Player.MPCurrent)
                 yield return Result.Fail("Not enough mp");

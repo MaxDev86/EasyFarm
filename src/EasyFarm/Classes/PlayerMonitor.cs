@@ -38,6 +38,9 @@ namespace EasyFarm.Classes
             _movementTracker = new PlayerMovementTracker(memory);
         }
 
+        /// <summary>Whether no run is going on, not even one that is still ending. Does not wait.</summary>
+        public bool HasEnded => _task?.IsCompleted != false;
+
         /// <summary>
         /// Starts monitoring once the previous run has ended.
         /// </summary>

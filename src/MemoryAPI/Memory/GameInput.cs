@@ -4,9 +4,13 @@ using FFXI.Memory;
 namespace MemoryAPI.Memory
 {
     /// <summary>
-    /// Serializes access to Windower's keyboard channel. It holds a single record, so writes
-    /// from the bot, UI and chat threads would otherwise overwrite each other.
+    /// Serializes access to Windower's keyboard channel, which the bot, UI and chat threads share.
     /// </summary>
+    /// <remarks>
+    /// The channel passes on one event at a time: a write waits until Windower has taken the previous one, and
+    /// the lock keeps two threads from writing at once. A held key does not occupy the channel. Windower keeps
+    /// it in its own key table until the key-up, so commands can be sent while the character is moving.
+    /// </remarks>
     public class GameInput
     {
         private const int KeyPressMilliseconds = 50;
@@ -19,9 +23,19 @@ namespace MemoryAPI.Memory
             _thirdParty = thirdParty;
         }
 
-        public bool TrySendString(string command, out string error)
+        public virtual bool TrySendString(string command, out string error)
         {
             lock (_lock) return _thirdParty.TrySendString(command, out error);
+        }
+
+        /// <summary>Sends a command that must not get lost.</summary>
+        /// <exception cref="GameStateUnavailableException">
+        /// The command was not sent. The bot then releases the keys and tries again on its next pass.
+        /// </exception>
+        public void SendString(string command)
+        {
+            if (!TrySendString(command, out var error))
+                throw new GameStateUnavailableException(error ?? "The command channel is unavailable.");
         }
 
         public void KeyDown(Keys key)
@@ -36,14 +50,17 @@ namespace MemoryAPI.Memory
 
         public void KeyPress(Keys key)
         {
-            KeyDown(key);
-            try
+            lock (_lock)
             {
-                Thread.Sleep(KeyPressMilliseconds);
-            }
-            finally
-            {
-                KeyUp(key);
+                _thirdParty.KeyDown(key);
+                try
+                {
+                    Thread.Sleep(KeyPressMilliseconds);
+                }
+                finally
+                {
+                    _thirdParty.KeyUp(key);
+                }
             }
         }
     }

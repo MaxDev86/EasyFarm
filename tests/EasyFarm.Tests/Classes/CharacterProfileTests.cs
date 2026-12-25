@@ -29,6 +29,25 @@ namespace EasyFarm.Tests.Classes
         }
 
         [Fact]
+        public void AFailedSaveKeepsTheExistingFile()
+        {
+            _sut.Save(new Config());
+            var saved = File.ReadAllText(_sut.FileName);
+
+            Assert.ThrowsAny<Exception>(() => new JsonPersister().Serialize(_sut.FileName, new Unserializable()));
+
+            Assert.Equal(saved, File.ReadAllText(_sut.FileName));
+            Assert.Equal(new[] { _sut.FileName }, Directory.GetFiles(_directory));
+        }
+
+        private class Unserializable
+        {
+            public int First => 1;
+
+            public int Second => throw new InvalidOperationException();
+        }
+
+        [Fact]
         public void MissingFileIsNotAFailure()
         {
             Assert.True(_sut.TryLoad(_ => throw new InvalidOperationException()));

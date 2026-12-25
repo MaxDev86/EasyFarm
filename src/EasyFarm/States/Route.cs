@@ -27,7 +27,22 @@ namespace EasyFarm.States
 {
     public class Route
     {
+        /// <summary>
+        ///     Further than this from the route, the player heads for the closest waypoint.
+        /// </summary>
+        private const double OffRouteDistance = 15;
+
+        /// <summary>
+        ///     Close enough to move on; wide enough that running past a waypoint does not turn the player around.
+        /// </summary>
+        private const double ReachedDistance = 5;
+
+        private const double MinimumProgress = 1;
+
         private int _position;
+        private Position _legStart;
+        private Position _target;
+        private double _targetDistance;
 
         private List<Position> _positions = new List<Position>();
         public bool StraightRoute = true;
@@ -36,11 +51,50 @@ namespace EasyFarm.States
 
         public bool IsPathSet => Waypoints.Any();
 
+        /// <summary>
+        ///     Provides the waypoint to walk to: the current one while the player is still getting closer
+        ///     to it, or else the one after it.
+        /// </summary>
         public Position GetNextPosition(Position playerPosition)
         {
             _positions = Waypoints.ToList();
 
-            if (_position == _positions.Count)
+            if (!IsApproachingTarget(playerPosition))
+            {
+                _legStart = _target;
+                _target = Advance();
+            }
+
+            // Waypoints can be far apart, like the ends of a circular route, so the distance
+            // to the target alone does not tell that the player has left the route.
+            if (Distance(playerPosition, _target) > OffRouteDistance &&
+                (_legStart == null || DistanceToLeg(playerPosition, _legStart, _target) > OffRouteDistance))
+            {
+                _target = _positions.OrderBy(x => Distance(playerPosition, x)).First();
+                _position = _positions.IndexOf(_target) + 1;
+                _legStart = null;
+            }
+
+            _targetDistance = Distance(playerPosition, _target);
+
+            return _target;
+        }
+
+        /// <summary>
+        ///     The navigator gives up on a waypoint after a few seconds, which is too short for long legs.
+        ///     A player who got no closer is stuck, and moves on to the next waypoint instead.
+        /// </summary>
+        private bool IsApproachingTarget(Position playerPosition)
+        {
+            if (_target == null || !_positions.Contains(_target)) return false;
+
+            var distance = Distance(playerPosition, _target);
+            return distance > ReachedDistance && distance < _targetDistance - MinimumProgress;
+        }
+
+        private Position Advance()
+        {
+            if (_position >= _positions.Count)
             {
                 if (StraightRoute)
                 {
@@ -51,19 +105,25 @@ namespace EasyFarm.States
                 _position = 0;
             }
 
-            var distance = Distance(playerPosition, _positions[_position]);
+            return _positions[_position++];
+        }
 
-            if (distance > 15)
-            {
-                var closest = _positions.OrderBy(x => Distance(playerPosition, x)).FirstOrDefault();
-                _position = _positions.IndexOf(closest);
-            }
+        /// <summary>
+        ///     The distance to the closest point on the line between two waypoints.
+        /// </summary>
+        private double DistanceToLeg(Position position, Position start, Position end)
+        {
+            double x = end.X - start.X;
+            double z = end.Z - start.Z;
+            var lengthSquared = x * x + z * z;
+            if (lengthSquared == 0) return Distance(position, start);
 
-            var newPosition = _positions[_position];
+            var along = ((position.X - start.X) * x + (position.Z - start.Z) * z) / lengthSquared;
+            along = Math.Max(0, Math.Min(1, along));
 
-            _position++;
-
-            return newPosition;
+            return Math.Sqrt(
+                Math.Pow(position.X - (start.X + along * x), 2) +
+                Math.Pow(position.Z - (start.Z + along * z), 2));
         }
 
         private double Distance(Position one, Position other)
@@ -77,6 +137,8 @@ namespace EasyFarm.States
             Zone = Zone.Unknown;
             _position = 0;
             _positions.Clear();
+            _legStart = null;
+            _target = null;
         }
 
         public bool IsWithinDistance(Position position, double distance)

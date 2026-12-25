@@ -44,6 +44,7 @@ namespace EasyFarm.ViewModels
             AddCommand = new RelayCommand(Add);
             DeleteCommand = new RelayCommand(Delete);
             ClearCommand = new RelayCommand(Clear);
+            RefreshWhenConfigLoaded();
         }
 
         /// <summary>
