@@ -35,7 +35,7 @@ namespace EasyFarm.Infrastructure
         }
 
         /// <summary>
-        /// The user attached to a (different) character.
+        /// The user attached to a (different) character, or the current one was stopped but could not be closed.
         /// </summary>
         public class SessionChangedEvent { }
 

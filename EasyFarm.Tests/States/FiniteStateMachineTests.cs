@@ -161,7 +161,7 @@ namespace EasyFarm.Tests.States
                 Assert.False(sut.Start());
                 Assert.Equal(1, state.Passes);
 
-                Session.Close(memory, new GameEngine(memory, sut));
+                Assert.False(Session.Close(memory, new GameEngine(memory, sut)));
                 Assert.False(memory.IsDisposed);
             }
             finally
@@ -170,7 +170,7 @@ namespace EasyFarm.Tests.States
             }
 
             Assert.True(SpinWait.SpinUntil(sut.Stop, 5000));
-            Session.Close(memory, new GameEngine(memory, sut));
+            Assert.True(Session.Close(memory, new GameEngine(memory, sut)));
             Assert.True(memory.IsDisposed);
         }
 
@@ -190,11 +190,11 @@ namespace EasyFarm.Tests.States
 
         private class Session : ViewModelBase
         {
-            public static void Close(IMemoryAPI memory, GameEngine engine)
+            public static bool Close(IMemoryAPI memory, GameEngine engine)
             {
                 FFACE = memory;
                 GameEngine = engine;
-                CloseSession();
+                return CloseSession();
             }
         }
 

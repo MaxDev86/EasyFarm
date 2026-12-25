@@ -63,11 +63,14 @@ namespace EasyFarm.Infrastructure
         /// Attach to a game session, replacing the current one.
         /// </summary>
         /// <param name="fface"></param>
-        public static void SetSession(IMemoryAPI fface)
+        /// <returns>
+        /// False when the current session is still being used by a running thread. It then stays in place, and
+        /// the new one is left untouched for the caller to dispose.
+        /// </returns>
+        public static bool SetSession(IMemoryAPI fface)
         {
-            if (fface == null) return;
-
-            CloseSession();
+            if (fface == null) return false;
+            if (!CloseSession()) return false;
 
             FFACE = fface;
 
@@ -87,15 +90,21 @@ namespace EasyFarm.Infrastructure
             _profile = string.IsNullOrWhiteSpace(name) ? null : new CharacterProfile($"{name}.eup");
             AutoLoadSettings();
             AppServices.SendSessionChanged();
+            return true;
         }
 
         /// <summary>
         /// Stop controlling the current character, save its settings and detach from the game.
         /// </summary>
-        public static void CloseSession()
+        /// <returns>
+        /// False when a thread did not end in time. The session then stays attached, so that a later call can
+        /// finish closing it and nothing else can start before that thread has ended.
+        /// </returns>
+        public static bool CloseSession()
         {
-            if (FFACE == null) return;
+            if (FFACE == null) return true;
 
+            // Taken away for now, so that the pause event does not wait for it a second time.
             var engine = GameEngine;
             GameEngine = null;
 
@@ -105,19 +114,21 @@ namespace EasyFarm.Infrastructure
             hasStopped &= PathRecorder?.Stop() ?? true;
             _profile?.Save(Config.Instance);
 
-            if (hasStopped)
+            if (!hasStopped)
             {
-                (FFACE as IDisposable)?.Dispose();
-            }
-            else
-            {
-                // Leaking the connection is harmless; taking it away from a running thread is not.
-                Logger.Log(new LogEntry(LoggingEventType.Warning, "The bot or the route recorder did not stop in time; the game connection stays open"));
+                Logger.Log(new LogEntry(LoggingEventType.Warning, "The bot or the route recorder did not stop in time; the session stays attached"));
+                GameEngine = engine;
+
+                // Recording has been stopped.
+                AppServices.SendSessionChanged();
+                return false;
             }
 
+            (FFACE as IDisposable)?.Dispose();
             FFACE = null;
             PathRecorder = null;
             _profile = null;
+            return true;
         }
 
         private static void AutoLoadSettings()

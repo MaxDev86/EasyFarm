@@ -157,6 +157,8 @@ namespace EasyFarm.ViewModels
 
             if (!PathRecorder.IsRecording)
             {
+                // Still subscribed when recording was ended by a session that could not be closed.
+                PathRecorder.OnPositionAdded -= PathRecorder_OnPositionAdded;
                 PathRecorder.OnPositionAdded += PathRecorder_OnPositionAdded;
                 PathRecorder.Start();
                 RecordHeader = "Recording!";

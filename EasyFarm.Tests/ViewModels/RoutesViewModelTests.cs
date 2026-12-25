@@ -68,11 +68,15 @@ namespace EasyFarm.Tests.ViewModels
                 player.WaitForReads(1);
 
                 TestRoutes.Recorder.StopTimeout = TimeSpan.FromMilliseconds(100);
-                TestRoutes.CloseSession();
+                var isClosed = TestRoutes.CloseSession();
                 var wasDisposed = memory.IsDisposed;
                 player.Continue.Set();
 
+                Assert.False(isClosed);
                 Assert.False(wasDisposed);
+                Assert.Equal("Record", sut.RecordHeader);
+                Assert.True(SpinWait.SpinUntil(TestRoutes.CloseSession, 5000));
+                Assert.True(memory.IsDisposed);
             });
         }
 
