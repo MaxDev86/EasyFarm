@@ -68,11 +68,12 @@ namespace EasyFarm.ViewModels
         private void PathRecorder_OnPositionAdded(PathRecorder recorder, Position position)
         {
             // Not Invoke: the UI thread waits for the recorder when it stops it.
+            var route = Route;
             DispatcherFactory()?.BeginInvoke(() =>
             {
-                // Recording may have ended, or another character's route been loaded, in the meantime.
-                if (recorder != PathRecorder || !recorder.IsRecording) return;
-                Route.Add(position);
+                // Recording may have ended, or another route been loaded, in the meantime.
+                if (recorder != PathRecorder || !recorder.IsRecording || route != Route) return;
+                route.Add(position);
             });
         }
 
