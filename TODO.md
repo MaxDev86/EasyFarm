@@ -18,6 +18,8 @@ These are covered by automated tests only.
   targets are found there.
 
 ## Planned features
+- Unload the EasyFarm addon when the program closes or another character is selected, but not
+  while another EasyFarm window is using it.
 - More farming modes (FoV, GoV, Dynamis)
 - Detection avoidance
 - Inventory control
