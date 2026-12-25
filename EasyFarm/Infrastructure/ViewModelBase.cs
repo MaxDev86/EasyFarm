@@ -60,6 +60,12 @@ namespace EasyFarm.Infrastructure
         private static CharacterProfile _profile;
 
         /// <summary>
+        /// Name of the last attached character, whose settings are in use. Null when nobody was attached yet or
+        /// the name is unknown.
+        /// </summary>
+        private static string _settingsOwner;
+
+        /// <summary>
         /// Attach to a game session, replacing the current one.
         /// </summary>
         /// <param name="fface"></param>
@@ -87,7 +93,10 @@ namespace EasyFarm.Infrastructure
 
             // Not before this point: closing the session saves to the profile, even if it was never loaded.
             var name = FFACE.Player?.Name;
-            _profile = string.IsNullOrWhiteSpace(name) ? null : new CharacterProfile($"{name}.eup");
+            if (string.IsNullOrWhiteSpace(name)) name = null;
+            _profile = name == null ? null : new CharacterProfile($"{name}.eup");
+            if (_settingsOwner != null && _settingsOwner != name) ResetSettings();
+            _settingsOwner = name;
             AutoLoadSettings();
             AppServices.SendSessionChanged();
             return true;
@@ -143,6 +152,25 @@ namespace EasyFarm.Infrastructure
         {
             FFACE?.Navigator.Reset();
             _profile?.Save(Config.Instance);
+        }
+
+        /// <summary>
+        /// Lets every property be read again whenever other settings are loaded.
+        /// </summary>
+        protected void RefreshWhenConfigLoaded()
+        {
+            AppServices.RegisterEvent<Events.ConfigLoadedEvent>(this, x => OnPropertyChanged(string.Empty));
+        }
+
+        /// <summary>
+        /// Keeps the settings of one character from being used for, and saved to, another one. Settings made
+        /// before the first character is attached belong to nobody and are kept.
+        /// </summary>
+        private static void ResetSettings()
+        {
+            Config.Instance = Config.CreateDefault();
+            AppServices.SendConfigLoaded();
+            LogViewModel.Write("Another character was selected; the previous character's settings are no longer used");
         }
 
         private static void AutoLoadSettings()

@@ -26,6 +26,7 @@ namespace EasyFarm.ViewModels
         public RestingViewModel()
         {
             ViewName = "Resting";
+            RefreshWhenConfigLoaded();
         }
 
         public int LowHp

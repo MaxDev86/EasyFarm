@@ -10,6 +10,7 @@ using EasyFarm.Infrastructure;
 using EasyFarm.Parsing;
 using EasyFarm.States;
 using EasyFarm.Tests.TestTypes.Mocks;
+using EasyFarm.UserSettings;
 using EasyFarm.ViewModels;
 using FFXI.Memory;
 using MemoryAPI.Resources;
@@ -86,6 +87,96 @@ namespace EasyFarm.Tests.Infrastructure
                 SpinWait.SpinUntil(ViewModelBase.CloseSession, 5000);
                 ViewModelBase.AbilityService = new AbilityService(null);
             }
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void AnotherCharacterDoesNotInheritSettings(bool isProfileUnreadable)
+        {
+            RunWithTwoCharacters((first, second) =>
+            {
+                if (isProfileUnreadable) File.WriteAllText(second.ProfileName, "no settings");
+
+                Assert.True(ViewModelBase.SetSession(first));
+                Config.Instance.GlobalCooldown = 1234;
+                Config.Instance.IgnoredMobs.Add("Mandragora");
+                Config.Instance.BattleLists["Pull"].Actions[0].Name = "Provoke";
+                var battles = new BattlesViewModel { SelectedList = Config.Instance.BattleLists["Pull"] };
+
+                Assert.True(ViewModelBase.SetSession(second));
+                Assert.Equal(Constants.GlobalSpellCooldown, Config.Instance.GlobalCooldown);
+                Assert.Empty(Config.Instance.IgnoredMobs);
+                Assert.Equal(7, Config.Instance.BattleLists.Count);
+                Assert.NotEqual("Provoke", Config.Instance.BattleLists["Pull"].Actions[0].Name);
+                Assert.Null(battles.SelectedList);
+
+                // The first character's settings come back with it.
+                Assert.True(ViewModelBase.SetSession(first));
+                Assert.Equal(1234, Config.Instance.GlobalCooldown);
+                Assert.Equal("Provoke", Config.Instance.BattleLists["Pull"].Actions[0].Name);
+            });
+        }
+
+        [Fact]
+        public void SettingsMadeBeforeACharacterIsKnownAreKept()
+        {
+            RunWithTwoCharacters((first, _) =>
+            {
+                Assert.True(ViewModelBase.SetSession(new RecordingMemory("unknown", new List<string>())));
+                Config.Instance.GlobalCooldown = 1234;
+
+                Assert.True(ViewModelBase.SetSession(first));
+                Assert.Equal(1234, Config.Instance.GlobalCooldown);
+            });
+        }
+
+        [Fact]
+        public void EveryTabShowsLoadedSettings()
+        {
+            var tabs = new ViewModelBase[]
+            {
+                new BattlesViewModel(), new FollowViewModel(), new IgnoredViewModel(), new RestingViewModel(),
+                new RoutesViewModel(), new SettingsViewModel(), new TargetsViewModel()
+            };
+            var refreshed = new HashSet<object>();
+            foreach (var tab in tabs) tab.PropertyChanged += (sender, _) => refreshed.Add(sender);
+
+            AppServices.SendConfigLoaded();
+
+            Assert.All(tabs, tab => Assert.Contains(tab, refreshed));
+        }
+
+        private static void RunWithTwoCharacters(Action<RecordingMemory, RecordingMemory> test)
+        {
+            var previous = Config.Instance;
+            var first = CreateCharacter();
+            var second = CreateCharacter();
+
+            try
+            {
+                Config.Instance = Config.CreateDefault();
+                test(first, second);
+            }
+            finally
+            {
+                ViewModelBase.CloseSession();
+                ViewModelBase.AbilityService = new AbilityService(null);
+                Config.Instance = previous;
+                foreach (var memory in new[] { first, second })
+                {
+                    File.Delete(memory.ProfileName);
+                    File.Delete(memory.ProfileName + ".bad");
+                }
+            }
+        }
+
+        private static RecordingMemory CreateCharacter()
+        {
+            return new RecordingMemory("game", new List<string>())
+            {
+                Player = new MockPlayerTools { Name = "Test" + Guid.NewGuid().ToString("N") }
+            };
         }
 
         [Theory]

@@ -27,6 +27,7 @@ namespace EasyFarm.ViewModels
         public FollowViewModel()
         {
             ViewName = "Follow";
+            RefreshWhenConfigLoaded();
         }
 
         public string Name

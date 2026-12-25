@@ -38,6 +38,10 @@ namespace EasyFarm.ViewModels
 
         private void RefreshViewModel()
         {
+            // They belong to the replaced settings, where changes would be lost.
+            SelectedAbility = null;
+            SelectedList = null;
+
             OnPropertyChanged(nameof(BattleLists));
             OnPropertyChanged(nameof(SelectedAbility));
             OnPropertyChanged(nameof(SelectedList));
