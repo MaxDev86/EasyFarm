@@ -28,6 +28,16 @@ namespace MemoryAPI.Memory
             lock (_lock) return _thirdParty.TrySendString(command, out error);
         }
 
+        /// <summary>Sends a command that must not get lost.</summary>
+        /// <exception cref="GameStateUnavailableException">
+        /// The command was not sent. The bot then releases the keys and tries again on its next pass.
+        /// </exception>
+        public void SendString(string command)
+        {
+            if (!TrySendString(command, out var error))
+                throw new GameStateUnavailableException(error ?? "The command channel is unavailable.");
+        }
+
         public void KeyDown(Keys key)
         {
             lock (_lock) _thirdParty.KeyDown(key);

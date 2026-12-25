@@ -232,7 +232,7 @@ namespace MemoryAPI.Memory
             /// </summary>
             private void Disengage()
             {
-                _input.TrySendString("/attack off", out _);
+                _input.SendString("/attack off");
                 Thread.Sleep(30);
             }
 
@@ -523,8 +523,7 @@ namespace MemoryAPI.Memory
 
             public void SendString(string stringToSend)
             {
-                if (!_input.TrySendString(stringToSend, out var error))
-                    throw new GameStateUnavailableException(error ?? "The command channel is unavailable.");
+                _input.SendString(stringToSend);
             }
 
             public void SendKeyPress(Keys key)
