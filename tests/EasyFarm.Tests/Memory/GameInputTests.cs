@@ -122,13 +122,17 @@ namespace EasyFarm.Tests.Memory
         }
 
         [Fact]
-        public void AKeyThatWasNotPressedIsNotSentAgain()
+        public void KeysLeftBehindByAnEarlierRunAreReleasedOnceAccepted()
         {
-            _sut.RejectedKeys = 1;
+            _sut.RejectedKeys = int.MaxValue;
             _sut.ReleaseAll(Keys.NUMPAD8, Keys.NUMPAD2);
+            Assert.Empty(_sut.Written);
+
+            _sut.RejectedKeys = 0;
+            Assert.True(SpinWait.SpinUntil(() => _sut.Written.Count == 2, 5000));
             Thread.Sleep(200);
 
-            Assert.Empty(_sut.Written);
+            Assert.Equal(new[] { "-NUMPAD2", "-NUMPAD8" }, _sut.Written.OrderBy(x => x));
         }
 
         [Fact]

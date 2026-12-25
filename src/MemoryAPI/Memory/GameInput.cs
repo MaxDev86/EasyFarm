@@ -26,7 +26,7 @@ namespace MemoryAPI.Memory
         private readonly ThirdPartyTools _thirdParty;
         private readonly object _lock = new object();
 
-        /// <summary>Keys which are down, including those in <see cref="_releasing"/>.</summary>
+        /// <summary>Keys which are or may be down, including those in <see cref="_releasing"/>.</summary>
         private readonly HashSet<Keys> _held = new HashSet<Keys>();
 
         /// <summary>Held keys whose key-up has not been accepted yet.</summary>
@@ -153,11 +153,9 @@ namespace MemoryAPI.Memory
         {
             lock (_lock)
             {
-                var others = keys.Where(x => !_held.Contains(x)).ToArray();
+                if (_isClosed) return;
                 foreach (var key in keys) RequestRelease(key);
-
-                // Not known to be held, so trying once is enough.
-                if (IsReady(out _)) _ = others.All(x => WriteKey(x, false, out _));
+                TryRelease(out _);
             }
 
             WaitForRelease();
@@ -165,7 +163,9 @@ namespace MemoryAPI.Memory
 
         private void RequestRelease(Keys key)
         {
-            if (!_held.Contains(key) || !_releasing.Add(key) || _releasing.Count > 1) return;
+            // Even if it was not pressed here: it is down for all we know until a key-up is accepted.
+            _held.Add(key);
+            if (!_releasing.Add(key) || _releasing.Count > 1) return;
             _releasingSince = Stopwatch.StartNew();
             _hasWarned = false;
         }
