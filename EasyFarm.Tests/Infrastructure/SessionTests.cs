@@ -5,16 +5,26 @@ using System.Threading;
 using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Threading;
+using EasyFarm.Classes;
 using EasyFarm.Infrastructure;
 using EasyFarm.Parsing;
 using EasyFarm.States;
 using EasyFarm.Tests.TestTypes.Mocks;
+using EasyFarm.ViewModels;
 using FFXI.Memory;
 using MemoryAPI.Resources;
 using Xunit;
 
 namespace EasyFarm.Tests.Infrastructure
 {
+    /// <summary>
+    /// Runs apart from the other tests, whose pause events would reach the session as well.
+    /// </summary>
+    [CollectionDefinition("Session", DisableParallelization = true)]
+    public class SessionCollection
+    {
+    }
+
     [Collection("Session")]
     public class SessionTests
     {
@@ -74,6 +84,77 @@ namespace EasyFarm.Tests.Infrastructure
             {
                 state.Release();
                 SpinWait.SpinUntil(ViewModelBase.CloseSession, 5000);
+                ViewModelBase.AbilityService = new AbilityService(null);
+            }
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)] // As when another character is selected.
+        public void PausedIsOnlyShownOnceTheBotHasStopped(bool isClosing)
+        {
+            var state = new StuckState();
+
+            RunWithMasterViewModel(state, master =>
+            {
+                Assert.True(state.Entered.Wait(5000));
+
+                if (isClosing) Assert.False(ViewModelBase.CloseSession());
+                else master.Start();
+
+                Assert.Equal("P_ause", master.StartPauseHeader);
+                Assert.StartsWith("Still stopping", master.StatusBarText);
+
+                // Pressing the button again must not start the bot.
+                master.Start();
+                Assert.False(master.IsWorking);
+                Assert.Equal("P_ause", master.StartPauseHeader);
+
+                state.Release();
+                Assert.True(SpinWait.SpinUntil(() => master.StartPauseHeader == "St_art", 5000));
+                Assert.Equal("Program paused.", master.StatusBarText);
+
+                master.Start();
+                Assert.True(master.IsWorking);
+                Assert.Equal("P_ause", master.StartPauseHeader);
+            });
+        }
+
+        [Fact]
+        public void PausedIsShownWhenTheBotStopsItself()
+        {
+            // As when the character dies.
+            var state = new PausingState();
+
+            RunWithMasterViewModel(state, master =>
+            {
+                state.CanPause.Set();
+
+                Assert.True(SpinWait.SpinUntil(() => master.StartPauseHeader == "St_art", 5000));
+                Assert.Equal("Program paused.", master.StatusBarText);
+                Assert.False(master.IsWorking);
+            });
+        }
+
+        private static void RunWithMasterViewModel(IState state, Action<MasterViewModel> test)
+        {
+            var master = new MasterViewModel(null);
+
+            try
+            {
+                var memory = new RecordingMemory("game", new List<string>());
+                Assert.True(ViewModelBase.SetSession(memory));
+                var machine = new FiniteStateMachine(memory, new[] { state }) { StopTimeout = TimeSpan.FromMilliseconds(600) };
+                Session.Engine = new GameEngine(memory, machine);
+                master.Start();
+                Assert.Equal("P_ause", master.StartPauseHeader);
+                test(master);
+            }
+            finally
+            {
+                (state as StuckState)?.Release();
+                SpinWait.SpinUntil(ViewModelBase.CloseSession, 5000);
+                AppServices.EventAggregator.UnregisterAll(master);
                 ViewModelBase.AbilityService = new AbilityService(null);
             }
         }
@@ -194,6 +275,23 @@ namespace EasyFarm.Tests.Infrastructure
             {
                 Entered.Set();
                 while (!_isReleased) Thread.SpinWait(1000);
+                return false;
+            }
+        }
+
+        private class PausingState : BaseState
+        {
+            public PausingState()
+            {
+                Enabled = true;
+            }
+
+            public ManualResetEventSlim CanPause { get; } = new ManualResetEventSlim();
+
+            public override bool Check()
+            {
+                CanPause.Wait();
+                AppServices.SendPauseEvent();
                 return false;
             }
         }

@@ -95,6 +95,9 @@ namespace EasyFarm.States
             _states.ForEach(x => x.Enabled = true);
         }
 
+        /// <summary>Whether no run is going on, not even one that is still ending. Does not wait.</summary>
+        public bool HasEnded => _thread?.IsAlive != true;
+
         private void AddState(IState component)
         {
             _states.Add(component);

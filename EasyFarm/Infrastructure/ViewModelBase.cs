@@ -110,13 +110,15 @@ namespace EasyFarm.Infrastructure
 
             var wasWorking = engine?.IsWorking == true;
             var hasStopped = engine?.Stop() ?? true;
-            if (wasWorking) AppServices.SendPauseEvent();
             hasStopped &= PathRecorder?.Stop() ?? true;
+
+            // Back in place before the pause event, which would otherwise report a bot that has stopped.
+            if (!hasStopped) GameEngine = engine;
+            if (wasWorking) AppServices.SendPauseEvent();
 
             if (!hasStopped)
             {
                 Logger.Log(new LogEntry(LoggingEventType.Warning, "The bot or the route recorder did not stop in time; the session stays attached"));
-                GameEngine = engine;
 
                 // Recording has been stopped.
                 AppServices.SendSessionChanged();

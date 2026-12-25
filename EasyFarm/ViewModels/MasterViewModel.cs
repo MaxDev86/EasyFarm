@@ -20,6 +20,7 @@ using EasyFarm.Classes;
 using EasyFarm.Infrastructure;
 using EasyFarm.Logging;
 using EasyFarm.Persistence;
+using EasyFarm.States;
 using EasyFarm.UserSettings;
 using CommunityToolkit.Mvvm.Input;
 using System;
@@ -36,6 +37,13 @@ namespace EasyFarm.ViewModels
     /// </summary>
     public class MasterViewModel : ViewModelBase
     {
+        private const string StoppingMessage = "Still stopping. The bot will be paused in a moment.";
+
+        /// <summary>
+        ///     True from a stop that did not finish until the bot's threads have ended.
+        /// </summary>
+        private volatile bool _isStopping;
+
         /// <summary>
         ///     Saves and loads settings from file.
         /// </summary>
@@ -151,7 +159,7 @@ namespace EasyFarm.ViewModels
                 return;
             }
 
-            if (GameEngine.IsWorking)
+            if (GameEngine.IsWorking || _isStopping)
             {
                 StopEngine();
             }
@@ -172,10 +180,43 @@ namespace EasyFarm.ViewModels
 
         private void StopEngine()
         {
+            var engine = GameEngine;
+
+            // Waiting a second time for an engine that is already stopping would only block the window.
+            var hasStopped = engine == null || (engine.IsWorking ? engine.Stop() : engine.HasStopped);
+
+            if (hasStopped && !_isStopping)
+            {
+                AppServices.InformUser("Program paused.");
+                ShowPaused();
+                return;
+            }
+
+            AppServices.InformUser(StoppingMessage);
+            if (_isStopping) return;
+            _isStopping = true;
+            _ = ShowPausedOnceStopped(engine);
+        }
+
+        /// <summary>
+        ///     Waits for an engine that did not stop in time. That includes one stopped by its own thread, as when
+        ///     the character dies: it cannot wait for itself.
+        /// </summary>
+        private async Task ShowPausedOnceStopped(GameEngine engine)
+        {
+            while (!engine.HasStopped) await Task.Delay(50).ConfigureAwait(false);
+
+            _isStopping = false;
+
+            // Keep a newer message, such as the error that stopped the bot.
+            if (StatusBarText == StoppingMessage) AppServices.InformUser("Program paused.");
+            ShowPaused();
+        }
+
+        private void ShowPaused()
+        {
             LogViewModel.Write("Bot now paused");
-            AppServices.InformUser("Program paused.");
             StartPauseHeader = "St_art";
-            GameEngine?.Stop();
         }
 
         /// <summary>
