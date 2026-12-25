@@ -36,14 +36,17 @@ namespace MemoryAPI.Memory
 
         public void KeyPress(Keys key)
         {
-            KeyDown(key);
-            try
+            lock (_lock)
             {
-                Thread.Sleep(KeyPressMilliseconds);
-            }
-            finally
-            {
-                KeyUp(key);
+                _thirdParty.KeyDown(key);
+                try
+                {
+                    Thread.Sleep(KeyPressMilliseconds);
+                }
+                finally
+                {
+                    _thirdParty.KeyUp(key);
+                }
             }
         }
     }
