@@ -36,7 +36,7 @@ namespace EasyFarm.Tests.Classes
 
             var recorder = new PathRecorder(null);
 
-            recorder.OnPositionAdded += (_, actual) => result = actual;
+            recorder.OnPositionAdded += (_, _, actual) => result = actual;
             recorder.AddNewPosition(expected);
 
             Assert.Equal(expected, result);
@@ -48,7 +48,7 @@ namespace EasyFarm.Tests.Classes
             var player = new BlockingPlayer();
             var added = 0;
             var sut = CreateRecorder(player);
-            sut.OnPositionAdded += (_, _) => Interlocked.Increment(ref added);
+            sut.OnPositionAdded += (_, _, _) => Interlocked.Increment(ref added);
 
             sut.Start();
             Assert.True(player.IsReading.Wait(5000));
