@@ -71,6 +71,7 @@ namespace EasyFarm.Tests.TestTypes
             var battleAbility = new BattleAbility();
             battleAbility.IsEnabled = true;
             battleAbility.Name = "valid";
+            battleAbility.Command = "/valid";
             return battleAbility;
         }
 

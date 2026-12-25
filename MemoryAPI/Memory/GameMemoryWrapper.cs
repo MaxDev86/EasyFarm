@@ -524,7 +524,7 @@ namespace MemoryAPI.Memory
             public void SendString(string stringToSend)
             {
                 if (!_input.TrySendString(stringToSend, out var error))
-                    throw new InvalidOperationException(error ?? "The command channel is unavailable.");
+                    throw new GameStateUnavailableException(error ?? "The command channel is unavailable.");
             }
 
             public void SendKeyPress(Keys key)
