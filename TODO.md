@@ -10,8 +10,6 @@ These are covered by automated tests only.
 - Cast short and long spells, including interrupted ones.
 
 ## Known gaps
-- When Windower is too busy to accept a key release, the key can stay held. Releases should
-  be tracked and retried.
 - Chat triggers with certain Japanese characters (such as 方, 会 and 口) do not match, because
   FFXI.Memory takes part of those characters for control codes.
 - Two EasyFarm windows attached to the same client share one addon connection, so closing

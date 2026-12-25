@@ -37,6 +37,7 @@ namespace MemoryAPI.Memory
 
         private readonly EliteAPI _eliteApi;
         private readonly ChatFeed _chatFeed;
+        private readonly GameInput _input;
 
         public enum ViewMode
         {
@@ -48,7 +49,8 @@ namespace MemoryAPI.Memory
         {
             var eliteApi = _eliteApi = new EliteAPI(pid);
             var entities = new EntityCache(eliteApi.Entity.GetStaticEntity);
-            var input = new GameInput(eliteApi.ThirdParty);
+            var input = _input = new GameInput(eliteApi.ThirdParty);
+            input.Warning += OnWarning;
 
             Navigator = new NavigationTools(eliteApi, entities, input);
             NPC = new NpcTools(entities);
@@ -75,6 +77,7 @@ namespace MemoryAPI.Memory
         {
             Navigator.Reset();
             _chatFeed.Dispose();
+            _input.Dispose();
             _eliteApi.Dispose();
         }
 
@@ -266,8 +269,7 @@ namespace MemoryAPI.Memory
 
             public void Reset()
             {
-                _input.KeyUp(Keys.NUMPAD8);
-                _input.KeyUp(Keys.NUMPAD2);
+                _input.ReleaseAll(Keys.NUMPAD8, Keys.NUMPAD2);
             }
         }
 

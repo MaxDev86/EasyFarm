@@ -25,6 +25,9 @@ Existing `.eup` settings and `.ewl` routes still load.
   Microsoft.Extensions.DependencyInjection and MahApps.Metro 2.
 
 ### Fixed
+- A movement key no longer stays held when Windower is too busy to accept its release. The
+  release is sent again until it is accepted, before anything else is sent.
+- The Log tab shows times on the 24-hour clock.
 - Selecting the same client again no longer cuts off the chat feed.
 - A position recorded while switching characters no longer ends up in the next
   character's route.

@@ -46,7 +46,7 @@ namespace EasyFarm.Classes
 
         private string FormatTimeStamp(DateTime dateTime)
         {
-            var timeStamp = dateTime.ToString("hh:mm:ss");
+            var timeStamp = dateTime.ToString("HH:mm:ss");
             return timeStamp;
         }
 

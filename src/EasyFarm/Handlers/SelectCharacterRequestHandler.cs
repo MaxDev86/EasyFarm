@@ -73,6 +73,8 @@ namespace EasyFarm.Handlers
                 return;
             }
 
+            fface.Warning += LogViewModel.Write;
+
             if (!ViewModelBase.SetSession(fface))
             {
                 fface.Dispose();
