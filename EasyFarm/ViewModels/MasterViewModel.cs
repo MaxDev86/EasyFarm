@@ -246,7 +246,8 @@ namespace EasyFarm.ViewModels
         /// </summary>
         private void Exit()
         {
-            Application.Current.Shutdown();
+            // Not Shutdown, which the window cannot put off while the bot is still stopping.
+            Application.Current.MainWindow?.Close();
         }
     }
 }

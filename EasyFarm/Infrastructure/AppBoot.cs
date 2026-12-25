@@ -20,6 +20,7 @@ namespace EasyFarm.Infrastructure
         public void Initialize()
         {
             SystemTray.ConfigureTray(_app.MainWindow);
+            _ = new SessionCloser(_app.MainWindow);
         }
 
         public object ViewModel => _app.MainWindow?.DataContext;

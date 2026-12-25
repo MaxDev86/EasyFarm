@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using System.Runtime.ExceptionServices;
+using System.Windows;
+using System.Windows.Threading;
 using EasyFarm.Infrastructure;
 using EasyFarm.Parsing;
 using EasyFarm.States;
@@ -74,6 +77,86 @@ namespace EasyFarm.Tests.Infrastructure
             }
         }
 
+        [Fact]
+        public void TheWindowStaysOpenUntilTheSessionIsClosed()
+        {
+            CloseWindowWhileStuck((memory, state, isClosed) =>
+            {
+                Assert.False(isClosed());
+                Assert.False(memory.IsDisposed);
+
+                state.Release();
+                Assert.True(PumpUntil(isClosed));
+                Assert.True(memory.IsDisposed);
+                Assert.Null(ViewModelBase.FFACE);
+            });
+        }
+
+        [Fact]
+        public void TheKeysAreReleasedWhenTheSessionCannotBeClosed()
+        {
+            CloseWindowWhileStuck((memory, state, isClosed) =>
+            {
+                Assert.True(PumpUntil(isClosed));
+
+                memory.Navigator = new MockNavigatorTools { IsRunning = true };
+                SessionCloser.CloseNow();
+
+                Assert.False(((MockNavigatorTools)memory.Navigator).IsRunning);
+                Assert.False(memory.IsDisposed);
+            });
+        }
+
+        private static void CloseWindowWhileStuck(Action<RecordingMemory, StuckState, Func<bool>> test)
+        {
+            ExceptionDispatchInfo failure = null;
+            var thread = new Thread(() =>
+            {
+                var state = new StuckState();
+                try
+                {
+                    var memory = new RecordingMemory("game", new List<string>());
+                    Assert.True(ViewModelBase.SetSession(memory));
+                    var machine = new FiniteStateMachine(memory, new[] { state }) { StopTimeout = TimeSpan.FromMilliseconds(600) };
+                    Session.Engine = new GameEngine(memory, machine);
+                    Assert.True(Session.Engine.Start());
+                    Assert.True(state.Entered.Wait(5000));
+
+                    var window = new Window();
+                    var isClosed = false;
+                    window.Closed += (_, _) => isClosed = true;
+                    _ = new SessionCloser(window) { RetryInterval = TimeSpan.FromMilliseconds(50) };
+                    window.Close();
+                    test(memory, state, () => isClosed);
+                }
+                catch (Exception ex)
+                {
+                    failure = ExceptionDispatchInfo.Capture(ex);
+                }
+                finally
+                {
+                    state.Release();
+                    SpinWait.SpinUntil(ViewModelBase.CloseSession, 5000);
+                    ViewModelBase.AbilityService = new AbilityService(null);
+                    Dispatcher.CurrentDispatcher.InvokeShutdown();
+                }
+            }) { IsBackground = true };
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+
+            Assert.True(thread.Join(30000), "The UI thread is deadlocked.");
+            failure?.Throw();
+        }
+
+        private static bool PumpUntil(Func<bool> condition)
+        {
+            return SpinWait.SpinUntil(() =>
+            {
+                Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+                return condition();
+            }, 10000);
+        }
+
         private class Session : ViewModelBase
         {
             public static GameEngine Engine
@@ -127,8 +210,11 @@ namespace EasyFarm.Tests.Infrastructure
                 _calls.Add(_name + " connects");
             }
 
+            public bool IsDisposed { get; private set; }
+
             public void Dispose()
             {
+                IsDisposed = true;
                 _calls.Add(_name + " closes");
             }
         }
