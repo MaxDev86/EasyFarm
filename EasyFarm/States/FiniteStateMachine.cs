@@ -1,4 +1,4 @@
-﻿// ///////////////////////////////////////////////////////////////////
+// ///////////////////////////////////////////////////////////////////
 // This file is a part of EasyFarm for Final Fantasy XI
 // Copyright (C) 2013-2017 Mykezero
 // 
@@ -18,9 +18,9 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading;
-using System.Threading.Tasks;
 using EasyFarm.Classes;
 using EasyFarm.Logging;
 using EasyFarm.UserSettings;
@@ -31,10 +31,43 @@ namespace EasyFarm.States
 {
     public class FiniteStateMachine
     {
+        /// <summary>
+        /// How many passes in a row may fail before the machine gives up. A single failure is
+        /// normal: the user can edit a list in the UI while a state is reading it.
+        /// </summary>
+        private const int MaxConsecutiveFailures = 10;
+
+        /// <summary>
+        /// Whether each state still has to be exited. Kept between runs: a machine stopped while the character
+        /// rests must still make it stand up when the next run has no need to rest.
+        /// </summary>
         private readonly TypeCache<bool> _cache = new TypeCache<bool>();
+
+        /// <summary>The active states that were entered during this run.</summary>
+        private readonly HashSet<IState> _entered = new HashSet<IState>();
         private readonly IMemoryAPI _fface;
         private readonly List<IState> _states = new List<IState>();
-        private CancellationTokenSource _cancellation = new CancellationTokenSource();
+        private CancellationTokenSource _cancellation;
+        private Thread _thread;
+
+        /// <summary>Guards <see cref="_isEnding"/>, so that no interrupt is sent once cleanup has begun.</summary>
+        private readonly object _interruptLock = new object();
+        private bool _isEnding;
+
+        /// <summary>
+        /// How long <see cref="Stop"/> waits. An interrupt cannot end a call into the game, which itself gives up
+        /// after five seconds, so this has to be longer.
+        /// </summary>
+        public TimeSpan StopTimeout { get; set; } = TimeSpan.FromSeconds(10);
+
+        /// <summary>
+        /// Creates a state machine which runs only the given states.
+        /// </summary>
+        public FiniteStateMachine(IMemoryAPI fface, IEnumerable<IState> states)
+        {
+            _fface = fface;
+            _states.AddRange(states);
+        }
 
         public FiniteStateMachine(IMemoryAPI fface)
         {
@@ -62,16 +95,30 @@ namespace EasyFarm.States
             _states.ForEach(x => x.Enabled = true);
         }
 
+        /// <summary>Whether no run is going on, not even one that is still ending. Does not wait.</summary>
+        public bool HasEnded => _thread?.IsAlive != true;
+
         private void AddState(IState component)
         {
             _states.Add(component);
         }
 
-        // Start and stop.
-        public void Start()
+        /// <summary>
+        /// Starts the machine once the previous run has ended.
+        /// </summary>
+        /// <returns>False when the previous run is still going, in which case nothing is started.</returns>
+        public bool Start()
         {
+            if (!Stop()) return false;
             ReEnableStartState();
-            RunFiniteStateMainWithThread();
+            _entered.Clear();
+            _isEnding = false;
+
+            _cancellation = new CancellationTokenSource();
+            var token = _cancellation.Token;
+            _thread = new Thread(() => Run(token)) { IsBackground = true, Name = "EasyFarm state machine" };
+            _thread.Start();
+            return true;
         }
 
         private void ReEnableStartState()
@@ -80,101 +127,172 @@ namespace EasyFarm.States
             if (startEngineState != null) startEngineState.Enabled = true;
         }
 
-        public void Stop()
+        /// <summary>
+        /// Stops the machine and waits until its thread has released the keys and ended.
+        /// </summary>
+        /// <returns>
+        /// True when the thread has ended. False when it did not end in time, or when a state stops the machine it
+        /// runs on; the game must not be detached from until a later call returns true.
+        /// </returns>
+        public bool Stop()
         {
+            var thread = _thread;
+            if (thread == null) return true;
+
             _cancellation.Cancel();
+
+            // A state may stop the machine itself (see DeadState). It then ends with the current pass.
+            if (thread == Thread.CurrentThread) return false;
+
+            var waited = Stopwatch.StartNew();
+            var hasEnded = thread.Join(500);
+            while (!hasEnded && waited.Elapsed < StopTimeout)
+            {
+                // Movement and casting block for seconds; do not wait for them.
+                Interrupt(thread);
+                hasEnded = thread.Join(100);
+            }
+
+            if (!hasEnded)
+            {
+                Logger.Log(new LogEntry(LoggingEventType.Warning, "FSM thread did not stop in time"));
+                return false;
+            }
+
+            _thread = null;
+            return true;
         }
 
-        private void RunFiniteStateMainWithThread()
+        private void Interrupt(Thread thread)
         {
-            _cancellation = new CancellationTokenSource();
-
-            Task.Factory.StartNew(() =>
+            lock (_interruptLock)
             {
-                using (_cancellation.Token.Register(StopThreadQuickly(Thread.CurrentThread)))
+                if (!_isEnding) thread.Interrupt();
+            }
+        }
+
+        /// <summary>
+        /// Shields the cleanup from interrupts: none are sent any more, and one still pending is used up.
+        /// </summary>
+        private void BeginCleanup()
+        {
+            var isShielded = false;
+            while (!isShielded)
+            {
+                try
                 {
-                    RunStateMachineLabel:
-                    try
-                    {
-                        RunStateMachine();
-                    }
-                    catch (System.InvalidOperationException ex)
-                    {
-                        // Ignore race conditions while rapidly parsing the chat log.
-                        if (ex.Message == "Collection was modified after the enumerator was instantiated.")
-                        {
-                            TimeWaiter.Pause(250);
-                            goto RunStateMachineLabel;
-                        } else
-                        {
-                            Logger.Log(new LogEntry(LoggingEventType.Error, "FSM error", ex));
-                            LogViewModel.Write("An error has occurred: please check easyfarm.log for more information");
-                            AppServices.InformUser("An error occurred!");
-                        }
-                    }
-                    catch (ThreadInterruptedException ex)
-                    {
-                        Logger.Log(new LogEntry(LoggingEventType.Information, "FSM thread interrupted", ex));
-                    }
-                    catch (ThreadAbortException ex)
-                    {
-                        Logger.Log(new LogEntry(LoggingEventType.Information, "FSM thread aborted", ex));
-                    }
-                    catch (OperationCanceledException ex)
-                    {
-                        Logger.Log(new LogEntry(LoggingEventType.Information, "FSM thread cancelled", ex));
-                    }
-                    catch (Exception ex)
-                    {
-                        Logger.Log(new LogEntry(LoggingEventType.Error, "FSM error", ex));
-                        LogViewModel.Write("An error has occurred: please check easyfarm.log for more information");
-                        AppServices.InformUser("An error occurred!");
-                    }
-                    finally
-                    {
-                        _fface.Navigator.Reset();
-                    }
+                    lock (_interruptLock) _isEnding = true;
+                    Thread.Sleep(1);
+                    isShielded = true;
                 }
-            }, _cancellation.Token, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+                catch (ThreadInterruptedException)
+                {
+                    // Go round again.
+                }
+            }
         }
 
-        private Action StopThreadQuickly(Thread backgroundThread)
+        private void Run(CancellationToken token)
         {
-            return () =>
+            try
             {
-                if (!backgroundThread.Join(500)) backgroundThread.Interrupt();
-            };
+                try
+                {
+                    RunStateMachine(token);
+                }
+                finally
+                {
+                    BeginCleanup();
+                }
+            }
+            catch (ThreadInterruptedException ex)
+            {
+                Logger.Log(new LogEntry(LoggingEventType.Information, "FSM thread interrupted", ex));
+            }
+            catch (OperationCanceledException ex)
+            {
+                Logger.Log(new LogEntry(LoggingEventType.Information, "FSM thread cancelled", ex));
+            }
+            catch (Exception ex) when (token.IsCancellationRequested)
+            {
+                // Already stopped, so there is nothing to pause.
+                Logger.Log(new LogEntry(LoggingEventType.Information, "FSM thread failed while stopping", ex));
+            }
+            catch (Exception ex)
+            {
+                Logger.Log(new LogEntry(LoggingEventType.Error, "FSM error", ex));
+                AppServices.SendPauseEvent();
+                LogViewModel.Write("An error has occurred: please check the log file for more information");
+                AppServices.InformUser("An error occurred!");
+            }
+            finally
+            {
+                // Release the movement keys.
+                _fface.Navigator.Reset();
+            }
         }
 
-        private void RunStateMachine()
+        private void RunStateMachine(CancellationToken token)
         {
+            var failures = 0;
+            string reportedReason = null;
+
             while (true)
             {
-                // Sort the List, States may have updated Priorities.
-                _states.Sort();
-
-                // Find a State that says it needs to run.
-                foreach (var mc in _states.Where(x => x.Enabled).ToList())
+                try
                 {
-                    _cancellation.Token.ThrowIfCancellationRequested();
+                    RunStates(token);
+                    failures = 0;
+                    reportedReason = null;
+                }
+                catch (GameStateUnavailableException ex)
+                {
+                    if (ex.Message != reportedReason) LogViewModel.Write("Waiting: " + ex.Message);
+                    reportedReason = ex.Message;
 
-                    var isRunnable = mc.Check();
-
-                    // Run last state's exits method.
-                    if (_cache[mc] != isRunnable)
-                    {
-                        if (isRunnable) mc.Enter();
-                        else mc.Exit();
-                        _cache[mc] = isRunnable;
-                    }
-
-                    if (isRunnable) mc.Run();
+                    // Zoning or logging in: stand still until the game is readable again.
+                    _fface.Navigator.Reset();
+                }
+                catch (InvalidOperationException ex) when (++failures < MaxConsecutiveFailures)
+                {
+                    _fface.Navigator.Reset();
+                    Logger.Log(new LogEntry(LoggingEventType.Warning, "FSM pass failed; retrying", ex));
                 }
 
+                token.ThrowIfCancellationRequested();
                 TimeWaiter.Pause(250);
             }
 
             // ReSharper disable once FunctionNeverReturns
+        }
+
+        private void RunStates(CancellationToken token)
+        {
+            // Sort the List, States may have updated Priorities.
+            _states.Sort();
+
+            // Find a State that says it needs to run.
+            foreach (var mc in _states.Where(x => x.Enabled).ToList())
+            {
+                token.ThrowIfCancellationRequested();
+
+                var isRunnable = mc.Check();
+
+                if (isRunnable && !_entered.Contains(mc))
+                {
+                    mc.Enter();
+                    _entered.Add(mc);
+                    _cache[mc] = true;
+                }
+                else if (!isRunnable && _cache[mc])
+                {
+                    mc.Exit();
+                    _entered.Remove(mc);
+                    _cache[mc] = false;
+                }
+
+                if (isRunnable) mc.Run();
+            }
         }
     }
 }

@@ -15,13 +15,12 @@
 // You should have received a copy of the GNU General Public License
 // If not, see <http://www.gnu.org/licenses/>.
 // ///////////////////////////////////////////////////////////////////
-using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
 using EasyFarm.Classes;
 using EasyFarm.Infrastructure;
 using EasyFarm.UserSettings;
-using GalaSoft.MvvmLight.Command;
+using CommunityToolkit.Mvvm.Input;
 
 namespace EasyFarm.ViewModels
 {
@@ -38,19 +37,19 @@ namespace EasyFarm.ViewModels
 
         private void RefreshViewModel()
         {
-            RaisePropertyChanged(nameof(BattleLists));
-            RaisePropertyChanged(nameof(SelectedAbility));
-            RaisePropertyChanged(nameof(SelectedList));
+            // They belong to the replaced settings, where changes would be lost.
+            SelectedAbility = null;
+            SelectedList = null;
+
+            OnPropertyChanged(nameof(BattleLists));
+            OnPropertyChanged(nameof(SelectedAbility));
+            OnPropertyChanged(nameof(SelectedList));
         }
 
-        public ObservableCollection<BattleList> BattleLists
+        public BattleLists BattleLists
         {
             get { return Config.Instance.BattleLists; }
-            set
-            {
-                var lists = (ObservableCollection<BattleList>) Config.Instance.BattleLists;
-                Set(ref lists, value);
-            }
+            set { SetProperty(ref Config.Instance.BattleLists, value); }
         }
 
         /// <summary>

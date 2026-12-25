@@ -17,7 +17,9 @@
 // ///////////////////////////////////////////////////////////////////
 
 using System;
+using System.Linq;
 using EasyFarm.UserSettings;
+using EasyFarm.ViewModels;
 
 namespace EasyFarm.States
 {
@@ -38,6 +40,13 @@ namespace EasyFarm.States
         {
             // Reset all action's last cast times on FSM start. 
             foreach (var action in Config.BattleLists.Actions) action.LastCast = DateTime.Now;
+
+            // The action filters skip these silently.
+            foreach (var action in Config.BattleLists.Actions.Where(x => x.IsEnabled && !string.IsNullOrWhiteSpace(x.Name)))
+            {
+                if (string.IsNullOrWhiteSpace(action.Command))
+                    LogViewModel.Write($"Skipping {action.Name}: it has no command. Auto-fill it to use it.");
+            }
 
             // Only run once at the FSM start. 
             Enabled = false;

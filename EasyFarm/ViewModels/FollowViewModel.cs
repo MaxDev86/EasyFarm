@@ -1,4 +1,4 @@
-﻿// ///////////////////////////////////////////////////////////////////
+// ///////////////////////////////////////////////////////////////////
 // This file is a part of EasyFarm for Final Fantasy XI
 // Copyright (C) 2013-2017 Mykezero
 // 
@@ -27,6 +27,7 @@ namespace EasyFarm.ViewModels
         public FollowViewModel()
         {
             ViewName = "Follow";
+            RefreshWhenConfigLoaded();
         }
 
         public string Name
@@ -44,7 +45,7 @@ namespace EasyFarm.ViewModels
             get { return Config.Instance.FollowDistance; }
             set
             {
-                Set(ref Config.Instance.FollowDistance, value);
+                SetProperty(ref Config.Instance.FollowDistance, value);
                 AppServices.InformUser(string.Format("Follow Distance: {0}.", value));
             }
         }

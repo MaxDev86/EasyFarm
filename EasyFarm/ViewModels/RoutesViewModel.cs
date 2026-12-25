@@ -15,15 +15,17 @@
 // You should have received a copy of the GNU General Public License
 // If not, see <http://www.gnu.org/licenses/>.
 // ///////////////////////////////////////////////////////////////////
+using System;
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Threading;
 using EasyFarm.Classes;
 using EasyFarm.Infrastructure;
 using EasyFarm.Persistence;
 using EasyFarm.States;
 using EasyFarm.UserSettings;
-using GalaSoft.MvvmLight.Command;
+using CommunityToolkit.Mvvm.Input;
 using MemoryAPI;
 using MemoryAPI.Navigation;
 
@@ -47,17 +49,43 @@ namespace EasyFarm.ViewModels
 
             RecordHeader = "Record";
             ViewName = "Routes";
+
+            AppServices.RegisterEvent<Events.ConfigLoadedEvent>(this, x =>
+            {
+                StopRecording();
+                RefreshRoute();
+            });
+            AppServices.RegisterEvent<Events.SessionChangedEvent>(this, x => RecordHeader = "Record");
         }
 
-        private void PathRecorder_OnPositionAdded(Position position)
+        private void RefreshRoute()
         {
-            Application.Current.Dispatcher.Invoke(() => Route.Add(position));
+            OnPropertyChanged(nameof(Route));
+            OnPropertyChanged(nameof(Straight));
+        }
+
+        /// <summary>
+        ///     Provides the dispatcher that owns the route.
+        /// </summary>
+        public Func<Dispatcher> DispatcherFactory { get; set; } = () => Application.Current?.Dispatcher;
+
+        private void PathRecorder_OnPositionAdded(PathRecorder recorder, int recordingId, Position position)
+        {
+            var route = Route;
+
+            // Not Invoke: the UI thread waits for the recorder when it stops it.
+            DispatcherFactory()?.BeginInvoke(() =>
+            {
+                // Recording may have ended or been restarted, or another route been loaded, in the meantime.
+                if (recorder != PathRecorder || !recorder.IsCurrent(recordingId) || route != Route) return;
+                route.Add(position);
+            });
         }
 
         public string RecordHeader
         {
             get { return _recordHeader; }
-            set { Set(ref _recordHeader, value); }
+            set { SetProperty(ref _recordHeader, value); }
         }
 
         /// <summary>
@@ -66,7 +94,16 @@ namespace EasyFarm.ViewModels
         public ObservableCollection<Position> Route
         {
             get { return Config.Instance.Route.Waypoints; }
-            set { Set(ref Config.Instance.Route.Waypoints, value); }
+            set { SetProperty(ref Config.Instance.Route.Waypoints, value); }
+        }
+
+        /// <summary>
+        ///     Walk the route back and forth (straight) instead of in a loop (circular).
+        /// </summary>
+        public bool Straight
+        {
+            get { return Config.Instance.Route.StraightRoute; }
+            set { SetProperty(ref Config.Instance.Route.StraightRoute, value); }
         }
 
         /// <summary>
@@ -100,6 +137,8 @@ namespace EasyFarm.ViewModels
         /// </summary>
         private void ClearRoute()
         {
+            // The route also loses its zone, which is only set when recording starts.
+            StopRecording();
             Config.Instance.Route.Reset();
         }
 
@@ -126,16 +165,34 @@ namespace EasyFarm.ViewModels
 
             if (!PathRecorder.IsRecording)
             {
+                // Still subscribed when recording was ended by a session that could not be closed.
+                PathRecorder.OnPositionAdded -= PathRecorder_OnPositionAdded;
                 PathRecorder.OnPositionAdded += PathRecorder_OnPositionAdded;
                 PathRecorder.Start();
                 RecordHeader = "Recording!";
             }
             else
             {
-                PathRecorder.OnPositionAdded -= PathRecorder_OnPositionAdded;
-                PathRecorder.Stop();
-                RecordHeader = "Record";
+                StopRecording();
             }
+        }
+
+        private void StopRecording()
+        {
+            if (PathRecorder == null) return;
+            PathRecorder.OnPositionAdded -= PathRecorder_OnPositionAdded;
+            PathRecorder.Stop();
+            RecordHeader = "Record";
+        }
+
+        /// <summary>
+        ///     Replaces the route. Recording ends, as it would go on in a route that may be for another zone.
+        /// </summary>
+        protected void UseRoute(Route route)
+        {
+            StopRecording();
+            Config.Instance.Route = route;
+            RefreshRoute();
         }
 
         /// <summary>
@@ -157,7 +214,7 @@ namespace EasyFarm.ViewModels
 
             if (isRouteLoaded)
             {
-                Config.Instance.Route = route;
+                UseRoute(route);
                 AppServices.InformUser("Path has been loaded.");
             }
             else

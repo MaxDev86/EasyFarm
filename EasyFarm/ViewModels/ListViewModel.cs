@@ -1,4 +1,4 @@
-﻿// ///////////////////////////////////////////////////////////////////
+// ///////////////////////////////////////////////////////////////////
 // This file is a part of EasyFarm for Final Fantasy XI
 // Copyright (C) 2013-2017 Mykezero
 // 
@@ -19,7 +19,7 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using EasyFarm.Infrastructure;
-using GalaSoft.MvvmLight.Command;
+using CommunityToolkit.Mvvm.Input;
 
 namespace EasyFarm.ViewModels
 {
@@ -44,6 +44,7 @@ namespace EasyFarm.ViewModels
             AddCommand = new RelayCommand(Add);
             DeleteCommand = new RelayCommand(Delete);
             ClearCommand = new RelayCommand(Clear);
+            RefreshWhenConfigLoaded();
         }
 
         /// <summary>

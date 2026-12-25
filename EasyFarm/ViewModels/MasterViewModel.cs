@@ -1,4 +1,4 @@
-﻿// ///////////////////////////////////////////////////////////////////
+// ///////////////////////////////////////////////////////////////////
 // This file is a part of EasyFarm for Final Fantasy XI
 // Copyright (C) 2013-2017 Mykezero
 //
@@ -20,11 +20,10 @@ using EasyFarm.Classes;
 using EasyFarm.Infrastructure;
 using EasyFarm.Logging;
 using EasyFarm.Persistence;
+using EasyFarm.States;
 using EasyFarm.UserSettings;
-using GalaSoft.MvvmLight.Command;
-using MahApps.Metro.Controls.Dialogs;
+using CommunityToolkit.Mvvm.Input;
 using System;
-using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using EasyFarm.Handlers;
@@ -38,8 +37,12 @@ namespace EasyFarm.ViewModels
     /// </summary>
     public class MasterViewModel : ViewModelBase
     {
-        private readonly LibraryUpdater _updater;
-        private readonly IDialogCoordinator _dialogCoordinator;
+        private const string StoppingMessage = "Still stopping. The bot will be paused in a moment.";
+
+        /// <summary>
+        ///     True from a stop that did not finish until the bot's threads have ended.
+        /// </summary>
+        private volatile bool _isStopping;
 
         /// <summary>
         ///     Saves and loads settings from file.
@@ -57,12 +60,8 @@ namespace EasyFarm.ViewModels
         public IViewModel ViewModel { get; set; }
 
         public MasterViewModel(
-            MainViewModel mainViewModel,
-            LibraryUpdater updater,
-            IDialogCoordinator dialogCoordinator)
+            MainViewModel mainViewModel)
         {
-            _updater = updater;
-            _dialogCoordinator = dialogCoordinator;
             ViewModel = mainViewModel;
 
             _settingsManager = new SettingsManager("eup", "EasyFarm User Preference");
@@ -71,29 +70,29 @@ namespace EasyFarm.ViewModels
             AppServices.RegisterEvent<Events.StatusBarEvent>(this, e => StatusBarText = e.Message);
             AppServices.RegisterEvent<Events.PauseEvent>(this, x => StopEngine());
             AppServices.RegisterEvent<Events.ResumeEvent>(this, x => StartEngine());
+            AppServices.RegisterEvent<Events.ConfigLoadedEvent>(this, x => OnPropertyChanged(nameof(MinimizeToTray)));
 
             StartCommand = new RelayCommand(Start);
             ExitCommand = new RelayCommand(Exit);
             SaveCommand = new RelayCommand(Save);
             LoadCommand = new RelayCommand(Load);
-            SelectProcessCommand = new RelayCommand(async () => await SelectProcess());
-            LoadedCommand = new RelayCommand(async () => await OnLoad());
+            SelectProcessCommand = new AsyncRelayCommand(SelectProcess);
         }
 
-        private string _mainWindowTitle;
+        private string _mainWindowTitle = "EasyFarm";
 
         public string MainWindowTitle
         {
             get { return _mainWindowTitle; }
-            set { Set(ref _mainWindowTitle, value); }
+            set { SetProperty(ref _mainWindowTitle, value); }
         }
 
-        private string _statusBarText;
+        private string _statusBarText = "";
 
         public string StatusBarText
         {
             get { return _statusBarText; }
-            set { Set(ref _statusBarText, value); }
+            set { SetProperty(ref _statusBarText, value); }
         }
 
         /// <summary>
@@ -101,8 +100,7 @@ namespace EasyFarm.ViewModels
         /// </summary>
         public bool IsWorking
         {
-            get { return GameEngine.IsWorking; }
-            set { Set(ref GameEngine.IsWorking, value); }
+            get { return GameEngine?.IsWorking ?? false; }
         }
 
         /// <summary>
@@ -111,7 +109,7 @@ namespace EasyFarm.ViewModels
         public string StartPauseHeader
         {
             get { return _startStopHeader; }
-            set { Set(ref _startStopHeader, value); }
+            set { SetProperty(ref _startStopHeader, value); }
         }
 
         public bool MinimizeToTray
@@ -119,9 +117,8 @@ namespace EasyFarm.ViewModels
             get { return Config.Instance.MinimizeToTray; }
             set
             {
-                bool instanceMinimizeToTray = false;
-                Set(ref instanceMinimizeToTray, value);
-                Config.Instance.MinimizeToTray = instanceMinimizeToTray;
+                Config.Instance.MinimizeToTray = value;
+                OnPropertyChanged();
             }
         }
 
@@ -148,12 +145,7 @@ namespace EasyFarm.ViewModels
         /// <summary>
         ///     Binding for selecting a PlayOnline process.
         /// </summary>
-        public RelayCommand SelectProcessCommand { get; set; }
-
-        /// <summary>
-        /// Invoked when the view is loaded.
-        /// </summary>
-        public RelayCommand LoadedCommand { get; }
+        public IAsyncRelayCommand SelectProcessCommand { get; set; }
 
         /// <summary>
         ///     Tells the program to start farming.
@@ -167,7 +159,7 @@ namespace EasyFarm.ViewModels
                 return;
             }
 
-            if (GameEngine.IsWorking)
+            if (GameEngine.IsWorking || _isStopping)
             {
                 StopEngine();
             }
@@ -179,19 +171,52 @@ namespace EasyFarm.ViewModels
 
         private void StartEngine()
         {
+            var isStarted = GameEngine?.Start() ?? false;
+            if (!isStarted) return;
             LogViewModel.Write("Bot now running");
             AppServices.InformUser("Program running.");
-            var isStarted = GameEngine.Start();
-            if (!isStarted) return;
             StartPauseHeader = "P_ause";
         }
 
         private void StopEngine()
         {
+            var engine = GameEngine;
+
+            // Waiting a second time for an engine that is already stopping would only block the window.
+            var hasStopped = engine == null || (engine.IsWorking ? engine.Stop() : engine.HasStopped);
+
+            if (hasStopped && !_isStopping)
+            {
+                AppServices.InformUser("Program paused.");
+                ShowPaused();
+                return;
+            }
+
+            AppServices.InformUser(StoppingMessage);
+            if (_isStopping) return;
+            _isStopping = true;
+            _ = ShowPausedOnceStopped(engine);
+        }
+
+        /// <summary>
+        ///     Waits for an engine that did not stop in time. That includes one stopped by its own thread, as when
+        ///     the character dies: it cannot wait for itself.
+        /// </summary>
+        private async Task ShowPausedOnceStopped(GameEngine engine)
+        {
+            while (!engine.HasStopped) await Task.Delay(50).ConfigureAwait(false);
+
+            _isStopping = false;
+
+            // Keep a newer message, such as the error that stopped the bot.
+            if (StatusBarText == StoppingMessage) AppServices.InformUser("Program paused.");
+            ShowPaused();
+        }
+
+        private void ShowPaused()
+        {
             LogViewModel.Write("Bot now paused");
-            AppServices.InformUser("Program paused.");
             StartPauseHeader = "St_art";
-            GameEngine.Stop();
         }
 
         /// <summary>
@@ -201,7 +226,12 @@ namespace EasyFarm.ViewModels
         {
             try
             {
-                _settingsManager.TrySave(Config.Instance);
+                if (!_settingsManager.TrySave(Config.Instance))
+                {
+                    AppServices.InformUser("Failed to save settings.");
+                    return;
+                }
+
                 AppServices.InformUser("Settings have been saved.");
                 LogViewModel.Write("Settings saved");
             }
@@ -257,25 +287,8 @@ namespace EasyFarm.ViewModels
         /// </summary>
         private void Exit()
         {
-            Application.Current.Shutdown();
-        }
-
-        public async Task OnLoad()
-        {
-            MainWindowTitle = "EasyFarm";
-            StatusBarText = "";
-
-            if (_updater.HasUpdate())
-            {
-                var showDialogResult = await _dialogCoordinator.ShowMessageAsync(
-                    Application.Current.MainWindow.DataContext,
-                    "Update EliteAPI",
-                    "Would you like to update EliteAPI to its newest version?",
-                    MessageDialogStyle.AffirmativeAndNegative);
-
-                if (showDialogResult == MessageDialogResult.Affirmative)
-                    _updater.Update();
-            }
+            // Not Shutdown, which the window cannot put off while the bot is still stopping.
+            Application.Current.MainWindow?.Close();
         }
     }
 }

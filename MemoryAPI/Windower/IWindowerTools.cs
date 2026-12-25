@@ -1,4 +1,4 @@
-﻿// ///////////////////////////////////////////////////////////////////
+// ///////////////////////////////////////////////////////////////////
 // This file is a part of EasyFarm for Final Fantasy XI
 // Copyright (C) 2013-2017 Mykezero
 // 
@@ -15,12 +15,16 @@
 // You should have received a copy of the GNU General Public License
 // If not, see <http://www.gnu.org/licenses/>.
 // ///////////////////////////////////////////////////////////////////
-using EliteMMO.API;
+using FFXI.Memory;
 
 namespace MemoryAPI.Windower
 {
     public interface IWindowerTools
     {
+        /// <summary>Sends a command to the game.</summary>
+        /// <exception cref="GameStateUnavailableException">
+        /// Windower is busy or not running, so the command was not sent. Try again later.
+        /// </exception>
         void SendString(string stringToSend);
         void SendKeyPress(Keys key);
     }

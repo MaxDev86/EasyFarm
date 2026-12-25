@@ -21,6 +21,8 @@ using Xunit;
 using EasyFarm.Classes;
 using EasyFarm.Parsing;
 using EasyFarm.Tests.TestTypes;
+using EasyFarm.Tests.TestTypes.Mocks;
+using MemoryAPI;
 
 namespace EasyFarm.Tests.Classes
 {
@@ -31,6 +33,7 @@ namespace EasyFarm.Tests.Classes
         /// 
         /// Ensure cast does not seem to proceed, and will loop indefintiely. 
         /// </summary>
+        [Fact(Skip = "Loops until the cast succeeds, which the mock never reports.")]
         public void UseBuffingActionsWillUseAbilityNameToCastCommand()
         {
             // Fixture setup
@@ -62,12 +65,47 @@ namespace EasyFarm.Tests.Classes
             // Teardown
         }
 
+        [Theory]
+        [InlineData(AbilityType.Magic, new[] { 100f, 5f }, true)] // The bar freezes: completed.
+        [InlineData(AbilityType.Magic, new[] { 100f, 5f, 100f }, false)] // It jumps to the end: interrupted.
+        [InlineData(AbilityType.Magic, new[] { 100f }, false)] // It never moves: not started.
+        [InlineData(AbilityType.Jobability, new[] { 100f }, true)]
+        public void TargetedActionsOnlyCountWhenTheyWereUsed(AbilityType type, float[] castBar, bool isUsed)
+        {
+            BattleAbility battleAbility = FindAbility();
+            battleAbility.Name = "test";
+            battleAbility.AbilityType = type;
+            battleAbility.Recast = 60;
+            var memory = new MockEliteAPIAdapter(MockEliteAPI) { Player = new CastingPlayer(castBar) };
+            Executor sut = new Executor(memory);
+
+            sut.UseTargetedActions(new List<BattleAbility> { battleAbility }, FindUnit());
+
+            Assert.Equal(isUsed ? 1 : 0, battleAbility.Usages);
+            Assert.Equal(isUsed, battleAbility.LastCast > DateTime.Now);
+        }
+
         [Fact]
         public void UseBuffingActionsWithNullActionListThrows()
         {
             Executor sut = new Executor(MockEliteAPI.AsMemoryApi());
             Exception result = Record.Exception(() => sut.UseBuffingActions(null));
             Assert.IsType<ArgumentNullException>(result);
+        }
+
+        /// <summary>
+        /// Reports the given cast bar readings in turn, then keeps repeating the last one.
+        /// </summary>
+        private class CastingPlayer : MockPlayerTools, IPlayerTools
+        {
+            private readonly Queue<float> _castBar;
+
+            public CastingPlayer(IEnumerable<float> castBar)
+            {
+                _castBar = new Queue<float>(castBar);
+            }
+
+            float IPlayerTools.CastPercentEx => _castBar.Count > 1 ? _castBar.Dequeue() : _castBar.Peek();
         }
     }
 }

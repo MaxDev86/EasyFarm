@@ -1,8 +1,9 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.Threading.Tasks;
 using EasyFarm.Classes;
 using EasyFarm.Infrastructure;
+using EasyFarm.Logging;
 using EasyFarm.ViewModels;
 using EasyFarm.Views;
 using MahApps.Metro.Controls;
@@ -57,14 +58,37 @@ namespace EasyFarm.Handlers
             // Log that a process selected.
             LogViewModel.Write("Process found");
 
-            // Get memory reader set in config file.
-            MemoryWrapper fface = MemoryWrapper.Create(process.Id);
+            MemoryWrapper fface;
 
-            // Set the EliteApi Session.
-            ViewModelBase.SetSession(fface);
+            try
+            {
+                fface = MemoryWrapper.Create(process.Id);
+            }
+            catch (InvalidOperationException ex)
+            {
+                // Most often the game runs as administrator and EasyFarm does not.
+                Logger.Log(new LogEntry(LoggingEventType.Error, "Failed to attach to the game", ex));
+                LogViewModel.Write("Could not attach to the game: " + ex.Message);
+                AppServices.InformUser("{0}", "Could not attach to the game: " + ex.Message);
+                return;
+            }
+
+            if (!ViewModelBase.SetSession(fface))
+            {
+                fface.Dispose();
+                LogViewModel.Write("The bot is still stopping, so the character was not changed");
+                AppServices.InformUser("Still stopping. Please select the character again in a moment.");
+                return;
+            }
 
             // Tell the user the program has loaded the player's data
             AppServices.InformUser("Bot Loaded: " + fface.Player.Name);
+
+            if (fface.StartupWarning != null)
+            {
+                LogViewModel.Write("Commands cannot be sent to the game: " + fface.StartupWarning);
+                AppServices.InformUser("{0}", "Is Windower running? Commands cannot be sent to the game.");
+            }
 
             // Set the main window's title to the player's name.
             AppServices.UpdateTitle("EasyFarm - " + fface.Player.Name);
