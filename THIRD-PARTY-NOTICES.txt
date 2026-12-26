@@ -1,8 +1,8 @@
 THIRD-PARTY NOTICES
 
-EasyFarm is licensed under the GNU General Public License, version 3; see LICENSE. It
-includes FFXI.Memory, which has the same license, and the libraries below, each under its
-own license.
+EasyFarm is licensed under the GNU General Public License, version 3; see LICENSE
+(LICENSE.txt next to the published program). It includes FFXI.Memory, which has
+the same license, and the libraries below, each under its own license.
 
 ================================================================================
 CommunityToolkit.Mvvm 8.4.2
