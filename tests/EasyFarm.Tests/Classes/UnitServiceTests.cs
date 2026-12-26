@@ -28,6 +28,31 @@ namespace EasyFarm.Tests.Classes
             Assert.Same(new UnitService(client).Units.First(), new UnitService(client).Units.First());
         }
 
+        [Theory]
+        [InlineData("Somebody", 7)]
+        [InlineData(" somebody ", 7)]
+        [InlineData("Some", null)]
+        [InlineData("", null)]
+        [InlineData(null, null)]
+        [InlineData("Myself", null)]
+        public void ThePlayerToFollowIsFoundByName(string name, int? expected)
+        {
+            var client = MockEliteAPI.Create();
+            client.Player.ID = 1;
+            client.NPC.AddOrUpdateEntity(3, CreatePlayer("Myself", 1));
+            client.NPC.AddOrUpdateEntity(4, CreatePlayer("Somebody", 0)); // Has left.
+            client.NPC.AddOrUpdateEntity(5, CreatePlayer("Somebody", 2, isRendered: false));
+            client.NPC.AddOrUpdateEntity(6, new MockNPC { Name = "Somebody", ServerID = 3, IsRendered = true, NPCType = NpcType.NPC });
+            client.NPC.AddOrUpdateEntity(7, CreatePlayer("Somebody", 2));
+
+            Assert.Equal(expected, new UnitService(client.AsMemoryApi()).GetUnitToFollow(name)?.Id);
+        }
+
+        private static MockNPC CreatePlayer(string name, int serverId, bool isRendered = true)
+        {
+            return new MockNPC { Name = name, ServerID = serverId, IsRendered = isRendered, NPCType = NpcType.PC };
+        }
+
         private static IMemoryAPI CreateClientWithMob(string name)
         {
             var client = MockEliteAPI.Create();

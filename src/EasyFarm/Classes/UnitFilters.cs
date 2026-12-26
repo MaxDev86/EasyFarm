@@ -75,8 +75,13 @@ namespace EasyFarm.Classes
 
             if (mob.IsPet) return false;
 
+            // While following somebody, their surroundings count instead of the route's.
+            if (!string.IsNullOrWhiteSpace(config.FollowedPlayer))
+            {
+                if (!IsNearFollowedPlayer(fface, mob, config)) return false;
+            }
             // If any unit is within the wander distance then the
-            if (config.Route.Waypoints.Any())
+            else if (config.Route.Waypoints.Any())
             {
                 if (!(config.Route.Waypoints.Any(waypoint => Distance(mob, waypoint) <= config.WanderDistance))) return false;
             }
@@ -116,6 +121,21 @@ namespace EasyFarm.Classes
 
             // Kill only mobs that we have claim on. 
             return mob.ClaimedId == fface.PartyMember[0].ServerID;
+        }
+
+        /// <summary>
+        /// Whether fighting the monster keeps the character near the followed player. One that already fights the
+        /// character always passes: it would come after the character anyway.
+        /// </summary>
+        private bool IsNearFollowedPlayer(IMemoryAPI fface, IUnit mob, IConfig config)
+        {
+            if (mob.HasAggroed || mob.MyClaim) return true;
+
+            // Without the player there is nothing to stay near to; wait for them instead of wandering off.
+            var player = new UnitService(fface).GetUnitToFollow(config.FollowedPlayer);
+            if (player == null) return false;
+
+            return Distance(mob, new Position { X = player.PosX, Z = player.PosZ }) <= config.WanderDistance;
         }
 
         /// <summary>

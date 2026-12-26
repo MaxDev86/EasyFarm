@@ -97,6 +97,39 @@ namespace EasyFarm.Tests.Classes
             Assert.False(sut.MobFilter(api, mob, config));
         }
 
+        [Theory]
+        [InlineData(5, false, false, true)]
+        [InlineData(15, false, false, false)]
+        [InlineData(15, true, false, true)] // Fights the character already.
+        [InlineData(15, false, true, true)]
+        public void OnlyMonstersNearTheFollowedPlayerAreAttacked(float distance, bool hasAggroed, bool isMine, bool expected)
+        {
+            config.FollowedPlayer = "somebody";
+            config.WanderDistance = 10;
+            config.AggroFilter = true;
+            // The route is not walked meanwhile, so being far away from it does not matter.
+            config.Route.Waypoints.Add(new Position { X = 500, Z = 500 });
+            mockApi.NPC.AddOrUpdateEntity(5, new MockNPC { Name = "Somebody", ServerID = 2, NPCType = NpcType.PC, PosX = 100 });
+            mob.PosX = 100 + distance;
+            mob.HasAggroed = hasAggroed;
+            mob.MyClaim = isMine;
+
+            Assert.Equal(expected, sut.MobFilter(api, mob, config));
+        }
+
+        [Theory]
+        [InlineData(false, false)]
+        [InlineData(true, true)]
+        public void WhileThePlayerToFollowIsGoneOnlyAttackersAreFought(bool hasAggroed, bool expected)
+        {
+            config.FollowedPlayer = "Somebody";
+            config.WanderDistance = 10;
+            config.AggroFilter = true;
+            mob.HasAggroed = hasAggroed;
+
+            Assert.Equal(expected, sut.MobFilter(api, mob, config));
+        }
+
         [Fact]
         public void Filter_WanderDistance()
         {

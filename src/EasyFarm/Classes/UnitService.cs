@@ -36,11 +36,13 @@ namespace EasyFarm.Classes
         private static readonly ConditionalWeakTable<IMemoryAPI, ICollection<IUnit>> UnitsByClient =
             new ConditionalWeakTable<IMemoryAPI, ICollection<IUnit>>();
 
+        private readonly IMemoryAPI _fface;
         private bool _hasAggro;
         private DateTime _hasAggroExpiry;
 
         public UnitService(IMemoryAPI fface)
         {
+            _fface = fface;
             Units = UnitsByClient.GetValue(fface, CreateUnits);
         }
 
@@ -82,10 +84,19 @@ namespace EasyFarm.Classes
             }
         }
 
-        /// <returns></returns>
-        public IUnit GetUnitByName(string name)
+        /// <inheritdoc />
+        public IUnit GetUnitToFollow(string name)
         {
-            return Units.FirstOrDefault(x => x.Name == name);
+            name = name?.Trim();
+            if (string.IsNullOrEmpty(name)) return null;
+
+            // Entities that left may still be listed under their name, without a server ID or no longer rendered.
+            return Units
+                .Where(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase))
+                .Where(x => x.ServerId != 0 && x.ServerId != _fface.Player.ID)
+                .OrderByDescending(x => x.IsRendered)
+                .ThenByDescending(x => x.NpcType == NpcType.PC)
+                .FirstOrDefault();
         }
     }
 }

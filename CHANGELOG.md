@@ -4,7 +4,15 @@ Meaningful changes, newest first. Planned work is in [TODO.md](TODO.md).
 
 ## Unreleased
 
+### Changed
+- While a player to follow is set, the route is not walked, and only monsters within the Wander Distance
+  of that player are attacked, besides those already fighting the character. The Log tab says whom the bot
+  follows, or why it does not.
+
 ### Fixed
+- The name of the player to follow is found regardless of upper and lower case or spaces around it.
+- The name in the Follow tab and the text fields of an action are kept when another tab is opened right after
+  typing.
 - No more trusts are summoned than "Trust Party Size" allows. Before, all trusts in the list were
   summoned once there was room for one.
 - A monster name or status effect that is not a valid search pattern, such as `Goblin (`, no longer
