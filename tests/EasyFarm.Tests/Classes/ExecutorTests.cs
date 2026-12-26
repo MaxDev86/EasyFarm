@@ -36,9 +36,11 @@ namespace EasyFarm.Tests.Classes
         {
             BattleAbility stuck = FindAbility();
             stuck.AbilityType = AbilityType.Magic;
+            stuck.Name = "stuck";
             stuck.Command = "/magic stuck <me>";
             BattleAbility ability = FindAbility();
             ability.AbilityType = AbilityType.Jobability;
+            ability.Name = "test";
             ability.Command = "/jobability test <me>";
             var memory = new MockEliteAPIAdapter(MockEliteAPI) { Player = new CastingPlayer(new[] { 100f }) };
 

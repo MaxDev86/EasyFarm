@@ -47,6 +47,26 @@ namespace EasyFarm.Tests.Classes
             Assert.Equal(expected, new BattleAbility { TargetType = target, Command = command }.Command);
         }
 
+        [Theory]
+        [InlineData("/jobability Provoke <t>", "Steal", false)]
+        [InlineData("/jobability Provoke <t>", "Provoke", true)]
+        [InlineData("/jobability Provoke <t>", "provoke ", true)]
+        [InlineData("/magic \"Cure II\" <me>", "Cure II", true)]
+        [InlineData("/magic \"Cure II\" <me>", "Cure", false)]
+        [InlineData("/magic Cure <me>", "Cure II", false)]
+        [InlineData("/range <t>", "Ranged", true)]
+        [InlineData("/range <t>", "Steal", false)]
+        [InlineData("/jobability Provoke <t>", "Ranged", false)]
+        [InlineData("/magic Cure Someone", "My cure", true)]
+        public void AnActionIsSkippedWhenItsCommandIsForAnotherName(string command, string name, bool isUsable)
+        {
+            var action = FindAbility();
+            action.Command = command;
+            action.Name = name;
+
+            Assert.Equal(isUsable, ActionFilters.BuffingFilter(MockEliteAPI.AsMemoryApi(), action));
+        }
+
         [Fact]
         public void TheChosenTargetIsSaved()
         {

@@ -517,6 +517,24 @@ namespace EasyFarm.Classes
             }
         }
 
+        /// <summary>
+        ///     Whether the command is still the one of another move, because the name was changed without auto-filling.
+        /// </summary>
+        internal bool IsCommandOutdated
+        {
+            get
+            {
+                if (string.IsNullOrWhiteSpace(Command) || string.IsNullOrWhiteSpace(Name)) return false;
+
+                // Ranged attacks are the only commands without a name.
+                var match = Regex.Match(Command, "^/(range|\\S+ +\"?(?<name>.+?)\"?) +<(me|t)>$");
+                if (!match.Success) return false;
+
+                var name = match.Groups["name"].Success ? match.Groups["name"].Value : "Ranged";
+                return !name.Equals(Name.Trim(), StringComparison.OrdinalIgnoreCase);
+            }
+        }
+
         private static string WithTarget(string command, TargetType target)
         {
             if (command == null) return null;

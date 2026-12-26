@@ -38,6 +38,8 @@ Existing `.eup` settings and `.ewl` routes still load.
   spells can be set to Enemy, for example to damage undead.
 
 ### Fixed
+- After changing an action's name without Auto-Fill, the previous action is no longer used. The
+  action is skipped, and the Log tab asks to auto-fill it.
 - A spell that cannot start, for example because it was not learned, no longer freezes the bot
   when used as a buff or for healing, and no longer blocks the actions below it in battle. It is
   tried again every 5 seconds, and the Log tab mentions it. The same goes for a buff or healing
