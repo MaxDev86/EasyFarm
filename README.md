@@ -77,6 +77,12 @@ dotnet test EasyFarm.slnx
 
 The tests do not need the game.
 
+To publish a single `EasyFarm.exe` to `publish/Release/`, use the Release publish profile in Visual Studio or run:
+
+```
+dotnet publish src/EasyFarm/EasyFarm.csproj -p:PublishProfile=Release
+```
+
 #### Special Thanks!
 
 * The FFEVO Team for producing the previous memory reading api this program could not operate without.
