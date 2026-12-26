@@ -50,7 +50,7 @@ namespace EasyFarm.Views
 
         private void Copy(object sender, ExecutedRoutedEventArgs e)
         {
-            // The selection is in the order in which the lines were clicked.
+            // Copy in the order of the list; SelectedItems is in the order of selection.
             var selected = Lines.SelectedItems.Cast<LogLine>().ToHashSet();
             var text = string.Join(Environment.NewLine, Lines.Items.Cast<LogLine>().Where(selected.Contains));
 
