@@ -23,6 +23,13 @@ These are covered by automated tests only.
 - Some instanced wave battlefields do not expose monsters the way other zones do, so no
   targets are found there.
 
+## Next
+- Turn off trusts that are activated or filled in outside the Trusts list, skip them there while the
+  bot is running, and mention it in the Log tab. They are treated as buffs there: the bot does not
+  check whether they are already in the party.
+- Add the publish profiles (`src/EasyFarm/Properties/PublishProfiles/*.pubxml`) to the repository;
+  `.gitignore` excludes them.
+
 ## Planned features
 - More farming modes (FoV, GoV, Dynamis)
 - Detection avoidance
