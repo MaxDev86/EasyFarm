@@ -106,6 +106,62 @@ namespace EasyFarm.Tests.ViewModels
             Assert.Equal(isAllowed, _sut.MoveAction(action, _sut.BattleLists[to], _sut.BattleLists[to].Actions.Count));
         }
 
+        [Theory]
+        [InlineData("Trusts", AbilityType.Magic, false)]
+        [InlineData("Trusts", AbilityType.Unknown, false)]
+        [InlineData("Trusts", AbilityType.Trust, true)]
+        [InlineData("Battle", AbilityType.Magic, true)]
+        public void OnlyTrustsCanBeActivatedInTheTrusts(string list, AbilityType type, bool isAllowed)
+        {
+            var action = Add(list);
+            action.Name = "D";
+            action.AbilityType = type;
+
+            action.IsEnabled = true;
+
+            Assert.Equal(isAllowed, action.IsEnabled);
+        }
+
+        [Theory]
+        [InlineData(AbilityType.Magic, false)]
+        [InlineData(AbilityType.Trust, true)]
+        public void AnActiveActionIsTurnedOffWhenItIsFilledInWithSomethingElse(AbilityType type, bool isAllowed)
+        {
+            var action = Add("Trusts");
+            action.IsEnabled = true;
+            Assert.True(action.IsEnabled);
+
+            action.Command = "/magic D <me>";
+            action.AbilityType = type;
+
+            Assert.Equal(isAllowed, action.IsEnabled);
+        }
+
+        [Fact]
+        public void AnActionMovedOutOfTheTrustsCanBeActivated()
+        {
+            Fill("Trusts", "D");
+            var action = Find("D");
+            _sut.MoveAction(action, _sut.BattleLists["Battle"], 0);
+
+            action.IsEnabled = true;
+
+            Assert.True(action.IsEnabled);
+        }
+
+        [Fact]
+        public void TheTrustsAreCheckedAfterLoadingAProfile()
+        {
+            var json = Newtonsoft.Json.JsonConvert.SerializeObject(Config.Instance);
+            Config.Instance = Newtonsoft.Json.JsonConvert.DeserializeObject<Config>(json);
+
+            var action = _sut.BattleLists["Trusts"].Actions[0];
+            action.Name = "D";
+            action.IsEnabled = true;
+
+            Assert.False(action.IsEnabled);
+        }
+
         [Fact]
         public void AnActionOfAReplacedProfileIsNotMoved()
         {
@@ -114,6 +170,13 @@ namespace EasyFarm.Tests.ViewModels
 
             Assert.False(_sut.MoveAction(action, _sut.BattleLists["Start"], 0));
             Assert.DoesNotContain(action, _sut.BattleLists.Actions);
+        }
+
+        private BattleAbility Add(string list)
+        {
+            _sut.SelectedList = _sut.BattleLists[list];
+            _sut.AddActionCommand.Execute(null);
+            return _sut.BattleLists[list].Actions.Last();
         }
 
         private void Fill(string list, params string[] names)

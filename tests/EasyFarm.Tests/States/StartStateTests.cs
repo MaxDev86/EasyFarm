@@ -103,6 +103,25 @@ namespace EasyFarm.Tests.States
         }
 
         [Fact]
+        public void SomethingElseInTheTrustsIsIgnored()
+        {
+            AddAction("Provoke", "<t>");
+            var action = FindAbility();
+            action.AbilityType = AbilityType.Jobability;
+            action.Name = "Berserk";
+            action.Command = "/jobability Berserk <me>";
+            MockConfig.BattleLists["Trusts"].Actions.Add(action);
+            MockConfig.TrustPartySize = 1;
+
+            Assert.False(new SummonTrustsState(_memory).Check());
+            new SummonTrustsState(_memory).Run();
+            Assert.Empty(_game.Entries);
+
+            new StartState(_memory).Run();
+            Assert.Equal(new[] { "select 200", "/ta <t>", "/jobability Provoke <t>" }, _game.Entries);
+        }
+
+        [Fact]
         public void AnActionLimitedToOneUseIsUsedOnce()
         {
             AddAction("Provoke", "<t>").UsageLimit = 1;

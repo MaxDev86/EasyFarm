@@ -18,6 +18,10 @@
 using EasyFarm.Infrastructure;
 using CommunityToolkit.Mvvm.ComponentModel;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
+using System.Linq;
+using EasyFarm.Parsing;
 
 
 namespace EasyFarm.Classes
@@ -34,7 +38,7 @@ namespace EasyFarm.Classes
         public BattleList(string name)
         {
             _name = name;
-            _value = new ObservableCollection<BattleAbility> {new BattleAbility()};
+            Actions = new ObservableCollection<BattleAbility> {new BattleAbility()};
         }
 
         public string Name
@@ -48,7 +52,57 @@ namespace EasyFarm.Classes
             get {
                 return _value;
             }
-            set { SetProperty(ref _value, value); }
+            set
+            {
+                if (_value != null)
+                {
+                    _value.CollectionChanged -= OnActionsChanged;
+                    foreach (var action in _value) action.PropertyChanged -= OnActionChanged;
+                }
+
+                SetProperty(ref _value, value);
+                if (value == null) return;
+
+                value.CollectionChanged += OnActionsChanged;
+                foreach (var action in value) Watch(action);
+            }
+        }
+
+        /// <summary>
+        ///     Whether the action is one the bot can use in this list. It waits for everything in the trusts list to
+        ///     join the party, which only trusts can do.
+        /// </summary>
+        internal bool IsUsable(BattleAbility action)
+        {
+            return Name != "Trusts" || action.AbilityType == AbilityType.Trust;
+        }
+
+        private void Watch(BattleAbility action)
+        {
+            action.PropertyChanged -= OnActionChanged;
+            action.PropertyChanged += OnActionChanged;
+        }
+
+        private void OnActionsChanged(object sender, NotifyCollectionChangedEventArgs e)
+        {
+            if (e.Action == NotifyCollectionChangedAction.Move) return;
+            foreach (var action in e.OldItems?.Cast<BattleAbility>() ?? Enumerable.Empty<BattleAbility>())
+                action.PropertyChanged -= OnActionChanged;
+            foreach (var action in e.NewItems?.Cast<BattleAbility>() ?? Enumerable.Empty<BattleAbility>())
+                Watch(action);
+        }
+
+        /// <summary>Turns off an action that was activated in, or changed to, something the list cannot use.</summary>
+        private void OnActionChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName != nameof(BattleAbility.IsEnabled) && e.PropertyName != nameof(BattleAbility.AbilityType)) return;
+
+            // An empty one may be activated before it is filled in. Clearing the list does not report what it removed.
+            var action = (BattleAbility)sender;
+            if (!action.IsEnabled || action.IsBlank || IsUsable(action) || !Actions.Contains(action)) return;
+
+            action.IsEnabled = false;
+            AppServices.InformUser("{0} was turned off: only trusts can be used in the Trusts list. Auto-Fill it if it is one.", action.Name);
         }
     }
 }

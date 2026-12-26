@@ -42,6 +42,18 @@ namespace EasyFarm.Tests.States
             Assert.Contains(new LogViewModel().LoggedItems.ToList(), x => x.ToString().Contains("Skipping Renamed action: its name was changed"));
         }
 
+        [Fact]
+        public void AnActionThatIsNotATrustIsReported()
+        {
+            var action = FindAbility();
+            action.Name = "Not a trust";
+            MockConfig.BattleLists["Trusts"].Actions.Add(action);
+
+            new StartEngineState(CreateStateMemory()).Check();
+
+            Assert.Contains(new LogViewModel().LoggedItems.ToList(), x => x.ToString().Contains("Skipping Not a trust: only trusts"));
+        }
+
         private void WriteChat()
         {
             MockEliteAPI.Chat.ChatEntries.Enqueue(new ChatEntry { Text = "test", Timestamp = DateTime.Now });

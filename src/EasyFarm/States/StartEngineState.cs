@@ -55,7 +55,9 @@ namespace EasyFarm.States
             // The action filters skip these silently.
             foreach (var action in Config.BattleLists.Actions.Where(x => x.IsEnabled && !string.IsNullOrWhiteSpace(x.Name)))
             {
-                if (string.IsNullOrWhiteSpace(action.Command))
+                if (Config.BattleLists.Any(x => x.Actions.Contains(action) && !x.IsUsable(action)))
+                    LogViewModel.Write($"Skipping {action.Name}: only trusts can be used in the Trusts list. Auto-fill it if it is one.");
+                else if (string.IsNullOrWhiteSpace(action.Command))
                     LogViewModel.Write($"Skipping {action.Name}: it has no command. Auto-fill it to use it.");
                 else if (action.IsCommandOutdated)
                     LogViewModel.Write($"Skipping {action.Name}: its name was changed. Auto-fill it to use it.");

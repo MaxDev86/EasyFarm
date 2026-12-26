@@ -183,7 +183,7 @@ namespace EasyFarm.ViewModels
         {
             var source = FindListContainingAbility(action);
             if (source == null || !BattleLists.Contains(target)) return false;
-            if (source == target || IsBlank(action)) return true;
+            if (source == target || action.IsBlank) return true;
             return target.Name == "Trusts" == (action.AbilityType == AbilityType.Trust);
         }
 
@@ -210,7 +210,7 @@ namespace EasyFarm.ViewModels
                 return true;
             }
 
-            var isPlaceholder = target.Actions.Count == 1 && IsBlank(target.Actions[0]);
+            var isPlaceholder = target.Actions.Count == 1 && target.Actions[0].IsBlank;
             source.Actions.RemoveAt(oldIndex);
             target.Actions.Insert(index, action);
             if (isPlaceholder) target.Actions.RemoveAt(index == 0 ? 1 : 0);
@@ -222,18 +222,12 @@ namespace EasyFarm.ViewModels
 
         private static string DescribeMove(BattleAbility action, BattleList target)
         {
-            var name = IsBlank(action) ? "New Action" : action.Name;
+            var name = action.IsBlank ? "New Action" : action.Name;
             if (target.Name == "Pull" && action.IsEnabled)
                 return $"{name} moved to Pull: the bot now pulls before it walks up to a monster.";
             if ((target.Name == "Healing" || target.Name == "End") && action.IsUsedOnTarget)
                 return $"{name} moved to {target.Name}, which does not select a monster to use it on.";
             return $"{name} moved to {target.Name}.";
-        }
-
-        /// <summary>An action that was added but not filled in yet.</summary>
-        private static bool IsBlank(BattleAbility action)
-        {
-            return string.IsNullOrWhiteSpace(action.Name) && string.IsNullOrWhiteSpace(action.Command);
         }
     }
 }
