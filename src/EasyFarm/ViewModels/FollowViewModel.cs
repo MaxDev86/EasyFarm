@@ -36,7 +36,8 @@ namespace EasyFarm.ViewModels
             set
             {
                 Config.Instance.FollowedPlayer = value;
-                AppServices.InformUser("Now following {0}.", value);
+                if (string.IsNullOrWhiteSpace(value)) AppServices.InformUser("Following nobody.");
+                else AppServices.InformUser("Now following {0}.", value);
             }
         }
 

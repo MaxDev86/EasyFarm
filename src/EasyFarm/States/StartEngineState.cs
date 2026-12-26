@@ -53,6 +53,9 @@ namespace EasyFarm.States
             // The target may be kept from before the pause.
             Memory.HandledChatId = ChatEntry.LatestId;
 
+            // Say again whom the bot follows, or why it does not.
+            Memory.FollowReport = null;
+
             // A fight that ended during the pause is over; its End actions would come too late.
             if (!UnitFilters.MobFilter(EliteApi, Target, Config)) Memory.IsEndPending = false;
 

@@ -20,6 +20,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using EasyFarm.UserSettings;
+using MemoryAPI.Memory;
 using MemoryAPI.Navigation;
 
 namespace EasyFarm.Classes
@@ -42,6 +43,22 @@ namespace EasyFarm.Classes
     /// </summary>
     public class UnitFilters : IUnitFilters
     {
+        private readonly Func<long> _clock;
+        private IMemoryAPI _followedIn;
+        private string _followedName;
+        private IUnit _followedPlayer;
+        private long _followedUntil;
+
+        public UnitFilters() : this(() => Environment.TickCount64)
+        {
+        }
+
+        /// <param name="clock">The current time in milliseconds.</param>
+        public UnitFilters(Func<long> clock)
+        {
+            _clock = clock;
+        }
+
         #region MOBFilter
 
         /// <summary>
@@ -75,8 +92,13 @@ namespace EasyFarm.Classes
 
             if (mob.IsPet) return false;
 
+            // While following somebody, their surroundings count instead of the route's.
+            if (!string.IsNullOrWhiteSpace(config.FollowedPlayer))
+            {
+                if (!IsNearFollowedPlayer(fface, mob, config)) return false;
+            }
             // If any unit is within the wander distance then the
-            if (config.Route.Waypoints.Any())
+            else if (config.Route.Waypoints.Any())
             {
                 if (!(config.Route.Waypoints.Any(waypoint => Distance(mob, waypoint) <= config.WanderDistance))) return false;
             }
@@ -116,6 +138,40 @@ namespace EasyFarm.Classes
 
             // Kill only mobs that we have claim on. 
             return mob.ClaimedId == fface.PartyMember[0].ServerID;
+        }
+
+        /// <summary>
+        /// Whether fighting the monster keeps the character near the followed player. One that already fights the
+        /// character always passes: it would come after the character anyway. A claim alone is not enough, because
+        /// the monster may be idle.
+        /// </summary>
+        private bool IsNearFollowedPlayer(IMemoryAPI fface, IUnit mob, IConfig config)
+        {
+            if (mob.HasAggroed) return true;
+
+            // Without the player there is nothing to stay near to; wait for them instead of wandering off.
+            var player = FindFollowedPlayer(fface, config.FollowedPlayer);
+            if (player == null) return false;
+
+            return Distance(mob, new Position { X = player.PosX, Z = player.PosZ }) <= config.WanderDistance;
+        }
+
+        /// <summary>
+        /// Searches all units only once for a whole round of monsters, also when the player is not there. The result
+        /// is kept no longer than the entities themselves are. A player who left meanwhile is searched for again.
+        /// </summary>
+        private IUnit FindFollowedPlayer(IMemoryAPI fface, string name)
+        {
+            var now = _clock();
+            var units = new UnitService(fface);
+            var isKnown = now < _followedUntil && ReferenceEquals(fface, _followedIn) && name == _followedName;
+            if (isKnown && (_followedPlayer == null || units.IsUnitToFollow(_followedPlayer, name))) return _followedPlayer;
+
+            _followedPlayer = units.GetUnitToFollow(name);
+            _followedIn = fface;
+            _followedName = name;
+            _followedUntil = now + EntityCache.LifetimeMilliseconds;
+            return _followedPlayer;
         }
 
         /// <summary>

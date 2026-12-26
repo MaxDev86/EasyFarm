@@ -16,7 +16,8 @@ namespace MemoryAPI.Memory
         /// <summary>Number of slots in the client's entity array.</summary>
         public const int Size = 0x900;
 
-        private const long LifetimeMilliseconds = 300;
+        /// <summary>How long a snapshot is used before the entity is read again.</summary>
+        public const long LifetimeMilliseconds = 300;
 
         private static readonly EliteAPI.EntityEntry Empty = new EliteAPI.EntityEntry { Name = string.Empty };
 

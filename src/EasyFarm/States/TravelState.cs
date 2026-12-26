@@ -30,6 +30,9 @@ namespace EasyFarm.States
 
         public override bool Check()
         {
+            // Would walk away from the player who is followed, or who is waited for.
+            if (!string.IsNullOrWhiteSpace(Config.FollowedPlayer)) return false;
+
             // Waypoint list is empty.
             if (!Config.Route.IsPathSet) return false;
 

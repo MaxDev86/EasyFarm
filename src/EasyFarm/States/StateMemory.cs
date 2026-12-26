@@ -70,6 +70,11 @@ namespace EasyFarm.States
         /// </summary>
         public long HandledChatId { get; set; } = ChatEntry.LatestId;
 
+        /// <summary>
+        ///     What the Log tab last said about following; null when nothing was said since the bot was started.
+        /// </summary>
+        public string FollowReport { get; set; }
+
         public Executor Executor { get; set; }
 
         public IUnitService UnitService { get; set; }

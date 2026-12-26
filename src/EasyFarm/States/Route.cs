@@ -146,7 +146,7 @@ namespace EasyFarm.States
             return Waypoints.Any(x => Distance(position, x) <= distance);
         }
 
-        public bool IsPathUnreachable(IMemoryAPI fface)
+        public bool IsPathReachable(IMemoryAPI fface)
         {
             return Zone == fface.Player.Zone && IsWithinDistance(fface.Player.Position, 20);
         }

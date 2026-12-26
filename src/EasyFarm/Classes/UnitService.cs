@@ -36,11 +36,13 @@ namespace EasyFarm.Classes
         private static readonly ConditionalWeakTable<IMemoryAPI, ICollection<IUnit>> UnitsByClient =
             new ConditionalWeakTable<IMemoryAPI, ICollection<IUnit>>();
 
+        private readonly IMemoryAPI _fface;
         private bool _hasAggro;
         private DateTime _hasAggroExpiry;
 
         public UnitService(IMemoryAPI fface)
         {
+            _fface = fface;
             Units = UnitsByClient.GetValue(fface, CreateUnits);
         }
 
@@ -82,10 +84,21 @@ namespace EasyFarm.Classes
             }
         }
 
-        /// <returns></returns>
-        public IUnit GetUnitByName(string name)
+        /// <inheritdoc />
+        public IUnit GetUnitToFollow(string name)
         {
-            return Units.FirstOrDefault(x => x.Name == name);
+            return string.IsNullOrWhiteSpace(name) ? null : Units.FirstOrDefault(x => IsUnitToFollow(x, name));
+        }
+
+        /// <summary>
+        /// Whether the unit is the player with the given name right now. Its slot may belong to another one later.
+        /// </summary>
+        public bool IsUnitToFollow(IUnit unit, string name)
+        {
+            // Players who left can stay listed with their name, server ID and last position, but are not rendered.
+            return string.Equals(unit.Name, name.Trim(), StringComparison.OrdinalIgnoreCase) &&
+                   unit.NpcType == NpcType.PC && unit.IsRendered &&
+                   unit.ServerId != 0 && unit.ServerId != _fface.Player.ID;
         }
     }
 }

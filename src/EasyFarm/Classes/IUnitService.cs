@@ -32,10 +32,10 @@ namespace EasyFarm.Classes
         ICollection<IUnit> MobArray { get; }
 
         /// <summary>
-        /// Retrieves a unit from the unit array by name.
+        /// Retrieves the player with the given name, regardless of upper and lower case and spaces around it.
         /// </summary>
         /// <param name="name"></param>
-        /// <returns></returns>
-        IUnit GetUnitByName(string name);
+        /// <returns>Null when there is none nearby, or when it is the character itself.</returns>
+        IUnit GetUnitToFollow(string name);
     }
 }
