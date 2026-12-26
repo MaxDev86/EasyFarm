@@ -50,20 +50,15 @@ namespace EasyFarm.States
         /// </summary>
         public bool HasStopped => !IsWorking && _stateMachine.HasEnded && _playerMonitor.HasEnded;
 
-        public GameEngine(IMemoryAPI fface) : this(fface, new LeaderTrail(fface))
+        public GameEngine(IMemoryAPI fface) : this(fface, new FiniteStateMachine(fface))
         {
         }
 
-        private GameEngine(IMemoryAPI fface, LeaderTrail trail)
-            : this(fface, new FiniteStateMachine(fface, trail), trail)
-        {
-        }
-
-        public GameEngine(IMemoryAPI fface, FiniteStateMachine stateMachine, LeaderTrail trail = null)
+        public GameEngine(IMemoryAPI fface, FiniteStateMachine stateMachine)
         {
             _fface = fface;
             _stateMachine = stateMachine;
-            _playerMonitor = new PlayerMonitor(fface, trail);
+            _playerMonitor = new PlayerMonitor(fface, stateMachine.Trail);
         }
 
         /// <summary>

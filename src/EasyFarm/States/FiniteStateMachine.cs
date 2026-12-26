@@ -61,6 +61,12 @@ namespace EasyFarm.States
         public TimeSpan StopTimeout { get; set; } = TimeSpan.FromSeconds(10);
 
         /// <summary>
+        /// The path of the followed player that the states walk, which <see cref="GameEngine"/> has recorded
+        /// meanwhile. Null when the machine was created with given states.
+        /// </summary>
+        public LeaderTrail Trail { get; }
+
+        /// <summary>
         /// Creates a state machine which runs only the given states.
         /// </summary>
         public FiniteStateMachine(IMemoryAPI fface, IEnumerable<IState> states)
@@ -69,12 +75,14 @@ namespace EasyFarm.States
             _states.AddRange(states);
         }
 
-        /// <param name="fface"></param>
-        /// <param name="trail">The path of the followed player, which has to be recorded meanwhile.</param>
-        public FiniteStateMachine(IMemoryAPI fface, LeaderTrail trail)
+        /// <summary>
+        /// Creates a state machine which runs all states of the bot.
+        /// </summary>
+        public FiniteStateMachine(IMemoryAPI fface)
         {
             _fface = fface;
-            var stateMemory = new StateMemory(fface) {Trail = trail};
+            var stateMemory = new StateMemory(fface);
+            Trail = stateMemory.Trail;
 
             //Create the states
             AddState(new DeadState(stateMemory) {Priority = 7});

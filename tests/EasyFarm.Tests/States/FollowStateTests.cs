@@ -246,10 +246,15 @@ namespace EasyFarm.Tests.States
             Assert.Equal(0, _memory.Trail.Count);
         }
 
-        [Fact]
-        public void TheEngineRecordsTheTrailThatIsWalked()
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void TheEngineRecordsTheTrailThatIsWalked(bool isMachineGiven)
         {
-            var engine = new GameEngine(MockEliteAPI.AsMemoryApi());
+            var memory = MockEliteAPI.AsMemoryApi();
+            var engine = isMachineGiven
+                ? new GameEngine(memory, new FiniteStateMachine(memory))
+                : new GameEngine(memory);
 
             var recorded = Get(Get(engine, "_playerMonitor"), "_trail");
             var states = (List<IState>)Get(Get(engine, "_stateMachine"), "_states");
