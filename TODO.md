@@ -24,7 +24,7 @@ These are covered by automated tests only.
 - Drag actions within a list, to other lists and onto the name of a closed list, also while the bot
   is running.
 - Fight undead with a cure set to Enemy in the Battle list; it should damage the monster. On other
-  monsters it should be used once, and then the next action; in the Pull list the bot should walk up
+  monsters it should be used once on each, and then the next action; in the Pull list the bot should walk up
   and fight.
 
 ## Known gaps

@@ -62,7 +62,7 @@ namespace EasyFarm.Tests.Classes
         [InlineData("Cure", Damage, true)]
         [InlineData("Slow", NoEffect, true)] // It may work later.
         [InlineData("Cure", null, true)] // Without the addon.
-        public void ACureWithoutEffectIsNotUsedOnTheSameKindAgain(string name, int? message, bool isUsedAgain)
+        public void ACureWithoutEffectIsNotUsedOnThatMonsterAgain(string name, int? message, bool isUsedAgain)
         {
             var action = AddAction("Battle", name, "<t>");
             _game.Message = message;
@@ -70,7 +70,12 @@ namespace EasyFarm.Tests.Classes
             Use(action);
 
             Assert.Equal(isUsedAgain, ActionFilters.TargetedFilter(_memory.EliteApi, action, _target));
+
+            // Another one with the same name, and one with the same number in another zone.
             var other = (MockUnit)FindUnit();
+            other.Id = _target.Id + 1;
+            Assert.True(ActionFilters.TargetedFilter(_memory.EliteApi, action, other));
+            other.Id = _target.Id;
             other.Name = "Ghoul";
             Assert.True(ActionFilters.TargetedFilter(_memory.EliteApi, action, other));
 

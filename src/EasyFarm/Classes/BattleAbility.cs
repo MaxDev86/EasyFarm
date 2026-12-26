@@ -266,9 +266,10 @@ namespace EasyFarm.Classes
         internal DateTime RetryAt { get; set; }
 
         /// <summary>
-        ///     The names of the monsters this cure did not damage since the bot was started. Only undead are damaged.
+        ///     The monsters this cure did not damage since the bot was started. Only undead are damaged. Not only the
+        ///     names, which different kinds may share; and not only the numbers, which every zone uses again.
         /// </summary>
-        internal HashSet<string> NoEffectOn { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        internal HashSet<(int Id, string Name)> NoEffectOn { get; } = new HashSet<(int Id, string Name)>();
 
         public string Name
         {
