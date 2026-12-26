@@ -93,9 +93,8 @@ namespace EasyFarm.Classes
             // Players who left can stay listed with their name, server ID and last position, but are not rendered.
             return Units
                 .Where(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase))
-                .Where(x => x.IsRendered && x.ServerId != 0 && x.ServerId != _fface.Player.ID)
-                .OrderByDescending(x => x.NpcType == NpcType.PC)
-                .FirstOrDefault();
+                .Where(x => x.NpcType == NpcType.PC && x.IsRendered)
+                .FirstOrDefault(x => x.ServerId != 0 && x.ServerId != _fface.Player.ID);
         }
     }
 }
