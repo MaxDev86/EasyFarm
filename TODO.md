@@ -14,6 +14,7 @@ These are covered by automated tests only.
 - Use an offensive Start action, with another monster selected in the game; it should be used on the
   monster the bot is about to fight.
 - Use an End action with several monsters close together; it should be used after every fight.
+- Use only a buff in the Pull list; it should be used, and the bot should still walk up and fight.
 - Drag actions within a list, to other lists and onto the name of a closed list, also while the bot
   is running.
 - Fight undead with a cure set to Enemy in the Battle list; it should damage the monster.

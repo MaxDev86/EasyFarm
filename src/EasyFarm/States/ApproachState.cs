@@ -45,9 +45,9 @@ namespace EasyFarm.States
             // We should approach mobs that have aggroed or have been pulled. 
             if (Target.Status.Equals(Status.Fighting)) return true;
 
-            // Get usable abilities. 
+            // Only those used on this monster can pull it. 
             var usable = Config.BattleLists["Pull"].Actions
-                .Where(x => ActionFilters.BuffingFilter(EliteApi, x));
+                .Where(x => x.IsUsedOnTarget && ActionFilters.TargetedFilter(EliteApi, x, Target));
 
             // Approach when there are no pulling moves available. 
             if (!usable.Any()) return true;

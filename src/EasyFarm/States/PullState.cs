@@ -19,6 +19,7 @@
 using System.Linq;
 using EasyFarm.Classes;
 using EasyFarm.UserSettings;
+using MemoryAPI;
 
 namespace EasyFarm.States
 {
@@ -35,10 +36,12 @@ namespace EasyFarm.States
         /// <returns></returns>
         public override bool Check()
         {
-            if (IsFighting) return false;
             if (new RestState(Memory).Check()) return false;
             if (new SummonTrustsState(Memory).Check()) return false;
             if (!UnitFilters.MobFilter(EliteApi, Target, Config)) return false;
+
+            // Not IsFighting: that is set right away when there are only buffs, which would then never be used. 
+            if (Target.Status.Equals(Status.Fighting)) return false;
             return Config.BattleLists["Pull"].Actions.Any(x => x.IsEnabled);
         }
 

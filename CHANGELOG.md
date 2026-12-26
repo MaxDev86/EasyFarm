@@ -50,6 +50,8 @@ Existing `.eup` settings and `.ewl` routes still load.
   whatever was selected in the game. They follow the buffs in the list and wait for trusts.
 - An action in the Trusts list that is not a trust no longer keeps the bot from fighting. It is
   turned off when it is filled in or activated there, and skipped in existing settings.
+- A buff in the Pull list, or a Pull action set for other monsters, no longer keeps the bot from
+  walking up to the monster. Battle actions no longer wait for a pull when the list only has buffs.
 - "Max Use" no longer allows one use too many, and always starts over with the next monster.
 - After changing an action's name without Auto-Fill, the previous action is no longer used. The
   action is skipped, and the Log tab asks to auto-fill it.

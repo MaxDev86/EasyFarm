@@ -32,7 +32,8 @@ namespace EasyFarm.States
         public override bool Check()
         {
             if (UnitFilters.MobFilter(EliteApi, Target, Config))
-                if (!Config.BattleLists["Pull"].Actions.Any(x => x.IsEnabled))
+                // Buffs do not pull, so there is nothing to wait for. 
+                if (!Config.BattleLists["Pull"].Actions.Any(x => x.IsEnabled && x.IsUsedOnTarget))
                     return IsFighting = true;
                 else
                     return IsFighting = Target.Status.Equals(Status.Fighting);
