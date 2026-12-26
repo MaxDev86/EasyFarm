@@ -16,7 +16,6 @@
 // If not, see <http://www.gnu.org/licenses/>.
 // ///////////////////////////////////////////////////////////////////
 using System.Linq;
-using System.Text.RegularExpressions;
 using System;
 using System.Collections.Generic;
 using EasyFarm.Parsing;
@@ -129,9 +128,7 @@ namespace EasyFarm.Classes
             if (!string.IsNullOrWhiteSpace(action.StatusEffect))
             {
                 var hasEffect = fface.Player.StatusEffects.Any(effect =>
-                    Regex.IsMatch(effect.ToString(),
-                        action.StatusEffect.Replace(" ", "_"),
-                        RegexOptions.IgnoreCase));
+                    TextPattern.IsMatch(effect.ToString(), action.StatusEffect.Replace(" ", "_")));
 
                 // Contains Effect Check
                 if (hasEffect && !action.TriggerOnEffectPresent)
@@ -219,7 +216,7 @@ namespace EasyFarm.Classes
             if (!string.IsNullOrWhiteSpace(action.TargetName))
             {
                 // Target Name Check.
-                if (!Regex.IsMatch(unit.Name, action.TargetName, RegexOptions.IgnoreCase)) return false;
+                if (!TextPattern.IsMatch(unit.Name, action.TargetName)) return false;
             }
 
             return true;

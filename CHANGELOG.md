@@ -2,6 +2,19 @@
 
 Meaningful changes, newest first. Planned work is in [TODO.md](TODO.md).
 
+## Unreleased
+
+### Fixed
+- No more trusts are summoned than "Trust Party Size" allows. Before, all trusts in the list were
+  summoned once there was room for one.
+- A monster name or status effect that is not a valid search pattern, such as `Goblin (`, no longer
+  stops the bot. It is used as plain text, and the Log tab mentions it.
+- The character no longer runs off towards the middle of the map when the followed player zones or the
+  monster disappears on the way.
+- Clearing the route while the bot walks it, or losing the followed player at the wrong moment, no longer
+  stops the bot. After any other unexpected error the bot also tries again, and stops only
+  after ten failures in a row.
+
 ## 2.0.0 (2026-12-26)
 
 EasyFarm runs on .NET 10 and reads the game through FFXI.Memory, because the EliteMMO

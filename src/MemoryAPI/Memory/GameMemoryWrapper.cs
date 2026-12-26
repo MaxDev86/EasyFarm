@@ -130,47 +130,58 @@ namespace MemoryAPI.Memory
                 if (!keepRunning) Reset();
             }
 
-            public void GotoNPC(int id, bool useObjectAvoidance)
+            public bool GotoNPC(int id, bool useObjectAvoidance)
             {
-                MoveForwardTowardsPosition(() => GetEntityPosition(id), useObjectAvoidance);
-                KeepOneYalmBack(GetEntityPosition(id));
-                FaceHeading(GetEntityPosition(id));
+                var entity = new TrackedEntity(_entities, id);
+                MoveForwardTowardsPosition(entity.FindPosition, useObjectAvoidance);
+
+                var position = entity.FindPosition();
+                if (position != null)
+                {
+                    KeepOneYalmBack(entity, position);
+                    position = entity.FindPosition();
+                    if (position != null) FaceHeading(position);
+                }
+
                 Reset();
+                return position != null;
             }
 
-            private Position GetEntityPosition(int id)
-            {
-                var entity = _entities.Get(id);
-                var position = Helpers.ToPosition(entity.X, entity.Y, entity.Z, entity.H);
-                return position;
-            }            
-
+            /// <param name="targetPosition">Asked again and again while moving. Null: there is nothing to walk to any more.</param>
+            /// <param name="useObjectAvoidance"></param>
             private void MoveForwardTowardsPosition(
                 Func<Position> targetPosition,
                 bool useObjectAvoidance)
             {
-                if (!(DistanceTo(targetPosition()) > DistanceTolerance)) return;
-
                 DateTime duration = DateTime.Now.AddSeconds(5);
 
-                while (DistanceTo(targetPosition()) > DistanceTolerance && DateTime.Now < duration)
+                while (DateTime.Now < duration)
                 {
+                    var position = targetPosition();
+                    if (position == null || !(DistanceTo(position) > DistanceTolerance)) return;
+
                     EnsureFirstPersonView();
-                    FaceHeading(targetPosition());
+                    FaceHeading(position);
                     _input.KeyDown(Keys.NUMPAD8);
                     if (useObjectAvoidance) AvoidObstacles();
                     Thread.Sleep(100);
                 }
             }
 
-            private void KeepOneYalmBack(Position position)
+            /// <param name="entity">Backing away ends when it is gone.</param>
+            /// <param name="position">
+            /// Where the entity was at first. Its current position would not do: a monster that comes after the
+            /// character stays close, which would then back away until the time is up.
+            /// </param>
+            private void KeepOneYalmBack(TrackedEntity entity, Position position)
             {
                 if (DistanceTo(position) > TooCloseDistance) return;
 
                 DateTime duration = DateTime.Now.AddSeconds(5);
                 _input.KeyDown(Keys.NUMPAD2);
 
-                while (DistanceTo(position) <= TooCloseDistance && DateTime.Now < duration)
+                while (entity.FindPosition() != null && DistanceTo(position) <= TooCloseDistance &&
+                       DateTime.Now < duration)
                 {
                     EnsureFirstPersonView();
                     FaceHeading(position);
@@ -282,6 +293,8 @@ namespace MemoryAPI.Memory
             {
                 _entities = entities;
             }
+
+            public int ServerID(int id) { return (int)_entities.Get(id).ServerID; }
 
             public int ClaimedID(int id) { return (int)_entities.Get(id).ClaimID; }
 

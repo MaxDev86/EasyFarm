@@ -201,9 +201,10 @@ namespace EasyFarm.Tests.States
             {
             }
 
-            public void GotoNPC(int ID, bool useObjectAvoidance)
+            public bool GotoNPC(int ID, bool useObjectAvoidance)
             {
                 Entries.Add("go to " + ID);
+                return true;
             }
 
             public void Reset()

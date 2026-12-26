@@ -22,12 +22,26 @@ namespace EasyFarm.Tests.Memory
             Assert.Equal(2, _reads);
         }
 
+        [Fact]
+        public void RefreshingReadsAgainAndReplacesTheSnapshot()
+        {
+            var sut = CreateSut();
+            var old = sut.Get(1);
+
+            var entity = sut.Refresh(1);
+
+            Assert.NotSame(old, entity);
+            Assert.Same(entity, sut.Get(1));
+            Assert.Equal(2, _reads);
+        }
+
         [Theory]
         [InlineData(-1)]
         [InlineData(EntityCache.Size)]
         public void IndexOutsideTheArrayIsAnEmptyEntity(int index)
         {
             Assert.Equal(0u, CreateSut().Get(index).WarpPointer);
+            Assert.Equal(0u, CreateSut().Refresh(index).WarpPointer);
             Assert.Equal(0, _reads);
         }
 

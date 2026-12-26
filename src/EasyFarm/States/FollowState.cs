@@ -66,6 +66,9 @@ namespace EasyFarm.States
             // Get the player specified in user settings. 
             var player = UnitService.GetUnitByName(Config.FollowedPlayer);
 
+            // The player may have left since the check.
+            if (player == null) return;
+
             // Follow the player. 
             EliteApi.Navigator.DistanceTolerance = Config.FollowDistance;
             EliteApi.Navigator.GotoNPC(player.Id, Config.IsObjectAvoidanceEnabled);

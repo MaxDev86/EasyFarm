@@ -103,18 +103,32 @@ namespace EasyFarm.Tests.TestTypes.Mocks
         public double DistanceTolerance { get; set; }
         public bool IsRunning { get; set; }
 
+        /// <summary>What was walked to: positions and ids.</summary>
+        public List<object> Destinations { get; } = new List<object>();
+
+        /// <summary>Happens while the character walks to a unit.</summary>
+        public System.Action OnGotoNPC { get; set; }
+
+        /// <summary>Whether the unit walked to leaves, and another one takes its id.</summary>
+        public bool IsUnitReplaced { get; set; }
+
+        public int TurnCount { get; private set; }
+
         public void FaceHeading(Position position)
         {
+            TurnCount++;
         }
 
         public void GotoWaypoint(Position position, bool useObjectAvoidance, bool keepRunning)
         {
-            throw new System.NotImplementedException();
+            Destinations.Add(position);
         }
 
-        public void GotoNPC(int ID, bool useObjectAvoidance)
+        public bool GotoNPC(int ID, bool useObjectAvoidance)
         {
-            throw new System.NotImplementedException();
+            Destinations.Add(ID);
+            OnGotoNPC?.Invoke();
+            return !IsUnitReplaced;
         }
 
         public void Reset()
@@ -126,6 +140,7 @@ namespace EasyFarm.Tests.TestTypes.Mocks
     public class MockNPC
     {
         public int ClaimID { get; set; }
+        public int ServerID { get; set; }
         public double Distance { get; set; }
         public Position Position { get; set; } = new Position();
         public short HealthPercent { get; set; }
@@ -164,6 +179,11 @@ namespace EasyFarm.Tests.TestTypes.Mocks
         }
 
         public Dictionary<int, MockNPC> Entities { get; set; } = new Dictionary<int, MockNPC>();
+
+        public int ServerID(int id)
+        {
+            return Entities[id].ServerID;
+        }
 
         public int ClaimedID(int id)
         {

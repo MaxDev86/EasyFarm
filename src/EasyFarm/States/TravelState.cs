@@ -61,8 +61,13 @@ namespace EasyFarm.States
         {
             EliteApi.Navigator.DistanceTolerance = 1;
 
-            var nextPosition = Config.Route.GetNextPosition(EliteApi.Player.Position);
-            var shouldKeepRunningToNextWaypoint = Config.Route.Waypoints.Count != 1;
+            var route = Config.Route;
+            var nextPosition = route.GetNextPosition(EliteApi.Player.Position);
+
+            // The route may have been cleared since the check.
+            if (nextPosition == null) return;
+
+            var shouldKeepRunningToNextWaypoint = route.Waypoints.Count != 1;
 
             EliteApi.Navigator.GotoWaypoint(
                 nextPosition,

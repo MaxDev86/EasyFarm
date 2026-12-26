@@ -44,7 +44,6 @@ namespace EasyFarm.States
         private Position _target;
         private double _targetDistance;
 
-        private List<Position> _positions = new List<Position>();
         public bool StraightRoute = true;
         public ObservableCollection<Position> Waypoints = new ObservableCollection<Position>();
         public Zone Zone { get; set; }
@@ -53,16 +52,18 @@ namespace EasyFarm.States
 
         /// <summary>
         ///     Provides the waypoint to walk to: the current one while the player is still getting closer
-        ///     to it, or else the one after it.
+        ///     to it, or else the one after it. None when the route is empty.
         /// </summary>
         public Position GetNextPosition(Position playerPosition)
         {
-            _positions = Waypoints.ToList();
+            // A copy, because the route can be cleared in the UI meanwhile.
+            var positions = Waypoints.ToList();
+            if (positions.Count == 0) return null;
 
-            if (!IsApproachingTarget(playerPosition))
+            if (!IsApproachingTarget(playerPosition, positions))
             {
                 _legStart = _target;
-                _target = Advance();
+                _target = Advance(positions);
             }
 
             // Waypoints can be far apart, like the ends of a circular route, so the distance
@@ -70,8 +71,8 @@ namespace EasyFarm.States
             if (Distance(playerPosition, _target) > OffRouteDistance &&
                 (_legStart == null || DistanceToLeg(playerPosition, _legStart, _target) > OffRouteDistance))
             {
-                _target = _positions.OrderBy(x => Distance(playerPosition, x)).First();
-                _position = _positions.IndexOf(_target) + 1;
+                _target = positions.OrderBy(x => Distance(playerPosition, x)).First();
+                _position = positions.IndexOf(_target) + 1;
                 _legStart = null;
             }
 
@@ -84,28 +85,28 @@ namespace EasyFarm.States
         ///     The navigator gives up on a waypoint after a few seconds, which is too short for long legs.
         ///     A player who got no closer is stuck, and moves on to the next waypoint instead.
         /// </summary>
-        private bool IsApproachingTarget(Position playerPosition)
+        private bool IsApproachingTarget(Position playerPosition, List<Position> positions)
         {
-            if (_target == null || !_positions.Contains(_target)) return false;
+            if (_target == null || !positions.Contains(_target)) return false;
 
             var distance = Distance(playerPosition, _target);
             return distance > ReachedDistance && distance < _targetDistance - MinimumProgress;
         }
 
-        private Position Advance()
+        private Position Advance(List<Position> positions)
         {
-            if (_position >= _positions.Count)
+            if (_position >= positions.Count)
             {
                 if (StraightRoute)
                 {
                     Waypoints = new ObservableCollection<Position>(Waypoints.Reverse());
-                    _positions.Reverse();
+                    positions.Reverse();
                 }
 
                 _position = 0;
             }
 
-            return _positions[_position++];
+            return positions[_position++];
         }
 
         /// <summary>
@@ -136,7 +137,6 @@ namespace EasyFarm.States
             Waypoints.Clear();
             Zone = Zone.Unknown;
             _position = 0;
-            _positions.Clear();
             _legStart = null;
             _target = null;
         }

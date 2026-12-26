@@ -114,11 +114,15 @@ namespace EasyFarm.Classes
             if (actions == null) throw new ArgumentNullException(nameof(actions));
             if (target == null) throw new ArgumentNullException(nameof(target));
 
+            // The actions take seconds, in which another monster can take over the target's id.
+            var serverId = target.ServerId;
+
             foreach (var action in actions)
             {
-                if (IsGone(target)) return;
+                if (IsGone(target, serverId)) return;
 
-                MoveIntoActionRange(target, action);
+                if (!MoveIntoActionRange(target, action) || IsGone(target, serverId)) return;
+
                 _fface.Navigator.FaceHeading(target.Position);
                 Player.SetTarget(_fface, target);
 
@@ -127,7 +131,7 @@ namespace EasyFarm.Classes
 
                 var chatId = ChatEntry.LatestId;
                 var resultBefore = _fface.Chat.LastSpellResult;
-                var result = Use(action, () => IsReady(action, target));
+                var result = Use(action, () => IsReady(action, target, serverId));
 
                 // The states decide on the next pass whether to try again or to choose another monster.
                 if (result == CastResult.TargetLost) continue;
@@ -138,7 +142,8 @@ namespace EasyFarm.Classes
 
                 TimeWaiter.Pause(Config.Instance.GlobalCooldown);
 
-                if (result == CastResult.Completed && action.IsCureOnTarget && IsWithoutDamage(target, resultBefore))
+                if (result == CastResult.Completed && action.IsCureOnTarget &&
+                    IsWithoutDamage(target, resultBefore) && !IsGone(target, serverId))
                 {
                     action.NoEffectOn = target;
                     LogViewModel.Write($"{action.Name} has no effect on {target.Name}; it is not used again in this fight");
@@ -187,33 +192,35 @@ namespace EasyFarm.Classes
             return ResourceHelper.IsSpell(action.AbilityType) ? CastSpell(action, isReady) : CastAbility(action, isReady);
         }
 
-        private static bool IsGone(IUnit target)
+        /// <param name="target"></param>
+        /// <param name="serverId">The target's own, from when it was chosen.</param>
+        private static bool IsGone(IUnit target, int serverId)
         {
-            return target.IsDead || !target.IsActive;
+            return target.IsDead || !target.IsActive || target.ServerId != serverId;
         }
 
         /// <summary>
         /// Whether the action would reach the monster. Selects it again when it is no longer selected; the game
         /// refuses that while the monster cannot be targeted.
         /// </summary>
-        private bool IsReady(BattleAbility action, IUnit target)
+        private bool IsReady(BattleAbility action, IUnit target, int serverId)
         {
-            if (IsGone(target)) return false;
+            if (IsGone(target, serverId)) return false;
             if (!action.IsUsedOnTarget || _fface.Target.ID == target.Id) return true;
 
             Player.SetTarget(_fface, target);
             TimeWaiter.Pause(100);
-            return !IsGone(target) && _fface.Target.ID == target.Id;
+            return !IsGone(target, serverId) && _fface.Target.ID == target.Id;
         }
 
-        private void MoveIntoActionRange(IUnit target, BattleAbility action)
+        /// <returns>False when the monster is gone and its id may belong to another one.</returns>
+        private bool MoveIntoActionRange(IUnit target, BattleAbility action)
         {
-            if (target.Distance > action.Distance)
-            {
-                _fface.Navigator.DistanceTolerance = action.Distance;
-                _fface.Navigator.GotoNPC(target.Id, Config.Instance.IsObjectAvoidanceEnabled);
-            }
-        }        
+            if (target.Distance <= action.Distance) return true;
+
+            _fface.Navigator.DistanceTolerance = action.Distance;
+            return _fface.Navigator.GotoNPC(target.Id, Config.Instance.IsObjectAvoidanceEnabled);
+        }
 
         private CastResult CastAbility(BattleAbility ability, Func<bool> isReady)
         {

@@ -25,6 +25,7 @@ namespace EasyFarm.Tests.TestTypes.Mocks
     public class MockUnit : IUnit
     {
         public int Id { get; set; }
+        public int ServerId { get; set; }
         public int ClaimedId { get; set; }
         public double Distance { get; set; }
         public Position Position { get; set; }

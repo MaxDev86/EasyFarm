@@ -23,6 +23,12 @@ namespace EasyFarm.Classes
     public interface IUnit
     {
         int Id { get; set; }
+
+        /// <summary>
+        /// Belongs to the monster or player itself. The <see cref="Id"/> can pass to another one when it leaves.
+        /// </summary>
+        int ServerId { get; }
+
         int ClaimedId { get; }
         double Distance { get; }
         Position Position { get; }
