@@ -159,7 +159,7 @@ namespace EasyFarm.Tests.Classes
 
             Connect();
 
-            AssertSent(Off, Ask, Ask);
+            AssertSent(Off, Ask, Off, Ask);
             Assert.Equal(0, Warnings);
         }
 
@@ -171,26 +171,55 @@ namespace EasyFarm.Tests.Classes
 
             Connect();
 
-            AssertSent(Off, Ask, Ask);
+            AssertSent(Off, Ask, Off, Ask);
             Assert.Equal(1, Warnings);
         }
 
         [Theory]
         [InlineData(ChatStatus.NotConnected)]
         [InlineData(ChatStatus.Outdated)]
-        public void WithoutTheChatItIsTurnedOffUnasked(ChatStatus status)
+        public void ItIsTurnedOffOnceWithoutWaitingForTheChat(ChatStatus status)
         {
             Config.Instance.TurnOffAutoTarget = true;
             _sut.Begin();
             _sut.OnChatStatusChanged(ChatStatus.Connecting);
-            AssertSent();
+            AssertSent(Off);
 
             _sut.OnChatStatusChanged(status);
             AssertSent(Off);
 
             // The chat was only late.
             _sut.OnChatStatusChanged(ChatStatus.Connected);
-            AssertSent(Off, Off, Ask);
+            AssertSent(Off, Ask);
+        }
+
+        [Fact]
+        public void ItIsTurnedOffAgainWhenTheGameWasNotReady()
+        {
+            Config.Instance.TurnOffAutoTarget = true;
+            _sut.Begin();
+            AssertSent(Off);
+            _game.IsOn = true;
+
+            _sut.OnChatStatusChanged(ChatStatus.Connected);
+
+            AssertSent(Off, Ask, Off, Ask);
+            Assert.False(_game.IsOn);
+            Assert.Equal(0, Warnings);
+        }
+
+        [Fact]
+        public void ARequestDuringAFailingAttemptWithoutTheChatIsNotLost()
+        {
+            Config.Instance.TurnOffAutoTarget = true;
+            _game.Refusals = 5; // As many as one run accepts.
+            _sut.OnChatStatusChanged(ChatStatus.NotConnected);
+            _sut.Begin();
+
+            _sut.TurnOff();
+
+            AssertSent(Off);
+            Assert.False(_game.IsOn);
         }
 
         [Fact]
@@ -271,6 +300,8 @@ namespace EasyFarm.Tests.Classes
         [Theory]
         [InlineData(ChatStatus.Connected, new[] { Off, Ask })]
         [InlineData(ChatStatus.NotConnected, new[] { Off })]
+        [InlineData(ChatStatus.Connecting, new[] { Off })]
+        [InlineData(ChatStatus.Reconnecting, new[] { Off })]
         public void ARequestToTurnItOffIsNotLostWhenTheGameIsBusy(ChatStatus status, string[] expected)
         {
             _game.Refusals = 2;
