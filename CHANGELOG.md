@@ -2,7 +2,7 @@
 
 Meaningful changes, newest first. Planned work is in [TODO.md](TODO.md).
 
-## 2.0.0 (unreleased)
+## 2.0.0 (2026-12-26)
 
 EasyFarm runs on .NET 10 and reads the game through FFXI.Memory, because the EliteMMO
 DLLs no longer work with the current game client.
