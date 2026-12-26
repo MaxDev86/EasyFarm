@@ -37,7 +37,7 @@ namespace EasyFarm.Tests.TestTypes
 
         public AbstractTestBase()
         {
-            MockConfig = new MockConfig {BattleLists = new BattleLists(Config.Instance.BattleLists)};
+            MockConfig = new MockConfig {BattleLists = Config.CreateDefault().BattleLists};
             MockEliteAPI = MockEliteAPI.Create();
             StartRecordingEvents();
         }

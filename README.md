@@ -34,7 +34,7 @@ Development has slowed, and mostly happens on the weekends.
 #### Chat Addon
 Actions with a chat trigger, and recovering from "Unable to see" messages, need the EasyFarm addon. Everything else works without it.
 
-Copy the `addons/EasyFarm` folder next to `EasyFarm.exe` into `Windower4/addons`. EasyFarm loads the addon when you select a character.
+Copy the `addons/EasyFarm` folder next to `EasyFarm.exe` into `Windower4/addons`. EasyFarm loads the addon when you select a character, and the addon unloads itself when no EasyFarm window uses it any more. Copy the folder again whenever you update EasyFarm. The bottom right corner of the window shows whether chat is connected.
 
 #### Upgrading From 1.x
 Existing `.eup` settings and `.ewl` routes still load. Copy them next to the new `EasyFarm.exe`.

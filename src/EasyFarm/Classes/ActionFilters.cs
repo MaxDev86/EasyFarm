@@ -163,8 +163,16 @@ namespace EasyFarm.Classes
                 if (!matches.Any())
                     yield return Result.Fail("Chat message has not been received");
 
-                if (action.ChatEventPeriod.HasValue && !matches.Any(x => DateTime.Now <= x.Timestamp.Add(action.ChatEventPeriod.Value)))
-                    yield return Result.Fail("No chat messages valid for the given time range");
+                var period = action.ChatEventPeriod ?? TimeSpan.Zero;
+                if (period > TimeSpan.Zero)
+                {
+                    if (!matches.Any(x => DateTime.Now <= x.Timestamp.Add(period)))
+                        yield return Result.Fail("No chat messages valid for the given time range");
+                }
+                else if (!matches.Any(x => x.Id > action.HandledChatId))
+                {
+                    yield return Result.Fail("Chat message has already been used");
+                }
             }
         }
 

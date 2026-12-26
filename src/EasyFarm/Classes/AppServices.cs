@@ -18,6 +18,7 @@
 using System;
 using EasyFarm.Infrastructure;
 using CommunityToolkit.Mvvm.Messaging;
+using MemoryAPI.Chat;
 
 namespace EasyFarm.Classes
 {
@@ -47,6 +48,11 @@ namespace EasyFarm.Classes
         {
             var statusBarEvent = new Events.TitleEvent { Message = string.Format(message, values) };
             PublishEvent(statusBarEvent);
+        }
+
+        public static void SendChatStatus(ChatStatus status)
+        {
+            PublishEvent(new Events.ChatStatusEvent { Status = status });
         }
 
         public static void SendPauseEvent()

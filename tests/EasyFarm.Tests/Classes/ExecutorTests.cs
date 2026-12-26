@@ -23,6 +23,7 @@ using EasyFarm.Parsing;
 using EasyFarm.Tests.TestTypes;
 using EasyFarm.Tests.TestTypes.Mocks;
 using MemoryAPI;
+using MemoryAPI.Chat;
 
 namespace EasyFarm.Tests.Classes
 {
@@ -83,6 +84,47 @@ namespace EasyFarm.Tests.Classes
 
             Assert.Equal(isUsed ? 1 : 0, battleAbility.Usages);
             Assert.Equal(isUsed, battleAbility.LastCast > DateTime.Now);
+        }
+
+        [Theory]
+        [InlineData(0, false)]
+        [InlineData(60, true)]
+        public void AChatMessageTriggersOnceUnlessItHasADuration(int seconds, bool isUsableAgain)
+        {
+            BattleAbility action = FindAbility();
+            action.AbilityType = AbilityType.Jobability;
+            action.ChatEvent = "help";
+            action.ChatEventPeriod = TimeSpan.FromSeconds(seconds);
+            var memory = MockEliteAPI.AsMemoryApi();
+            var sut = new Executor(memory);
+            WriteChat("Help me!");
+            WriteChat("Help me!");
+            Assert.True(ActionFilters.BuffingFilter(memory, action));
+
+            sut.UseTargetedActions(new List<BattleAbility> { action }, FindUnit());
+            Assert.Equal(isUsableAgain, ActionFilters.BuffingFilter(memory, action));
+
+            WriteChat("Help me!");
+            Assert.True(ActionFilters.BuffingFilter(memory, action));
+        }
+
+        [Fact]
+        public void AnActionThatWasNotUsedKeepsItsChatMessage()
+        {
+            BattleAbility action = FindAbility();
+            action.AbilityType = AbilityType.Magic;
+            action.ChatEvent = "help";
+            var memory = new MockEliteAPIAdapter(MockEliteAPI) { Player = new CastingPlayer(new[] { 100f }) };
+            WriteChat("Help me!");
+
+            new Executor(memory).UseTargetedActions(new List<BattleAbility> { action }, FindUnit());
+
+            Assert.True(ActionFilters.BuffingFilter(memory, action));
+        }
+
+        private void WriteChat(string text)
+        {
+            MockEliteAPI.Chat.ChatEntries.Enqueue(new ChatEntry { Text = text, Timestamp = DateTime.Now });
         }
 
         [Fact]

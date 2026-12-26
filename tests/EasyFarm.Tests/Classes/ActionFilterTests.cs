@@ -204,6 +204,14 @@ namespace EasyFarm.Tests.Classes
                 VerifyActionNotUsable();
             }
 
+            [Fact]
+            public void WhenChatLineCameBeforeTheTriggerWasSet()
+            {
+                MockEliteAPI.Chat.ChatEntries.Enqueue(new ChatEntry { Text = "test", Timestamp = DateTime.Now });
+                _battleAbility.ChatEvent = "test";
+                VerifyActionNotUsable();
+            }
+
             private void VerifyActionNotUsable()
             {
                 var memoryAPI = FindMemoryApi();
@@ -241,6 +249,21 @@ namespace EasyFarm.Tests.Classes
                 VerifyActionUsable();
                 // Verify outcome
                 // Teardown	
+            }
+
+            [Theory]
+            [InlineData(false)]
+            [InlineData(true)]
+            public void ChatMessageWithoutDuration(bool isCleared)
+            {
+                _battleAbility.ChatEvent = "test";
+                if (isCleared) _battleAbility.ChatEventPeriod = null;
+                MockEliteAPI.Chat.ChatEntries.Enqueue(new ChatEntry
+                {
+                    Timestamp = DateTime.Now.AddMinutes(-1),
+                    Text = "a Test message"
+                });
+                VerifyActionUsable();
             }
 
             private void VerifyActionUsable()

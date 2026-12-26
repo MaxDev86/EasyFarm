@@ -21,6 +21,7 @@ using System.Linq;
 using EasyFarm.Parsing;
 using EasyFarm.UserSettings;
 using MemoryAPI;
+using MemoryAPI.Chat;
 using StatusEffect = MemoryAPI.StatusEffect;
 
 namespace EasyFarm.Classes
@@ -45,10 +46,10 @@ namespace EasyFarm.Classes
                     continue;
                 }
 
+                var chatId = ChatEntry.LatestId;
                 if (!CastSpell(action)) continue;
 
-                action.Usages++;
-                action.LastCast = DateTime.Now.AddSeconds(action.Recast);
+                MarkUsed(action, chatId);
 
                 TimeWaiter.Pause(Config.Instance.GlobalCooldown);
             }
@@ -70,11 +71,11 @@ namespace EasyFarm.Classes
                         continue;
                     }
 
+                    var chatId = ChatEntry.LatestId;
                     if (!CastSpell(action)) continue;
 
                     castables.Remove(action);
-                    action.Usages++;
-                    action.LastCast = DateTime.Now.AddSeconds(action.Recast);
+                    MarkUsed(action, chatId);
 
                     TimeWaiter.Pause(Config.Instance.GlobalCooldown);
                 }
@@ -95,19 +96,27 @@ namespace EasyFarm.Classes
                 _fface.Navigator.Reset();
                 TimeWaiter.Pause(100);
 
+                var chatId = ChatEntry.LatestId;
                 var isUsed = ResourceHelper.IsSpell(action.AbilityType)
                     ? CastSpell(action)
                     : CastAbility(action);
 
                 // An interrupted spell, or one that never started, stays available for another try.
-                if (isUsed)
-                {
-                    action.Usages++;
-                    action.LastCast = DateTime.Now.AddSeconds(action.Recast);
-                }
+                if (isUsed) MarkUsed(action, chatId);
 
                 TimeWaiter.Pause(Config.Instance.GlobalCooldown);
             }
+        }
+
+        /// <param name="action">The action that was used.</param>
+        /// <param name="chatId">
+        /// The newest chat line before it was used. Later ones may trigger the action again.
+        /// </param>
+        private static void MarkUsed(BattleAbility action, long chatId)
+        {
+            action.Usages++;
+            action.LastCast = DateTime.Now.AddSeconds(action.Recast);
+            action.HandledChatId = chatId;
         }
 
         private void MoveIntoActionRange(IUnit target, BattleAbility action)

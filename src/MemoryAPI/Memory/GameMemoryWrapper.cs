@@ -60,6 +60,7 @@ namespace MemoryAPI.Memory
             Timer = new TimerTools(eliteApi);
             Windower = new WindowerTools(input);
             Chat = _chatFeed = new ChatFeed(input);
+            _chatFeed.StatusChanged += OnChatStatusChanged;
             Resource = new ResourcesTools(eliteApi);
 
             for (byte i = 0; i < PartyMemberCount; i++)

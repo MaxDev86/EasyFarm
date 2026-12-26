@@ -19,6 +19,7 @@
 using EasyFarm.Classes;
 using EasyFarm.UserSettings;
 using MemoryAPI;
+using MemoryAPI.Chat;
 
 namespace EasyFarm.States
 {
@@ -49,6 +50,12 @@ namespace EasyFarm.States
         ///     Who we are trying to kill currently
         /// </summary>
         public IUnit Target { get; set; }
+
+        /// <summary>
+        ///     The newest chat line that does not concern the current target: it was handled, or it arrived
+        ///     before the target was chosen or the bot was started.
+        /// </summary>
+        public long HandledChatId { get; set; } = ChatEntry.LatestId;
 
         public Executor Executor { get; set; }
 

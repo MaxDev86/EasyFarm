@@ -16,6 +16,8 @@
 // If not, see <http://www.gnu.org/licenses/>.
 // ///////////////////////////////////////////////////////////////////
 
+using MemoryAPI.Chat;
+
 namespace EasyFarm.Infrastructure
 {
     public class Events
@@ -23,6 +25,12 @@ namespace EasyFarm.Infrastructure
         public class StatusBarEvent
         {
             public string Message { get; set; }
+        }
+
+        /// <summary>The connection to the chat addon changed.</summary>
+        public class ChatStatusEvent
+        {
+            public ChatStatus Status { get; set; }
         }
 
         public class PauseEvent { }

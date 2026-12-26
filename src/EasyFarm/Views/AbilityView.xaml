@@ -380,7 +380,7 @@
                     Grid.Column="1"
                     Margin="5,5,5,5"
                     Text="{Binding ChatEventPeriod, TargetNullValue=''}"
-                    ToolTip="How long the given chat message is valid" />
+                    ToolTip="How long the message keeps triggering the action. Empty or zero: each message triggers it once." />
             </Grid>
         </TabItem>
 

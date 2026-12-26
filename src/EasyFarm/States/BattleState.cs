@@ -20,10 +20,7 @@ using System.Linq;
 using EasyFarm.Classes;
 using MemoryAPI;
 using MemoryAPI.Chat;
-using System;
 using EasyFarm.ViewModels;
-using System.Text.RegularExpressions;
-using System.Collections.Generic;
 using EasyFarm.UserSettings;
 
 namespace EasyFarm.States
@@ -79,17 +76,19 @@ namespace EasyFarm.States
 
         private void ShouldRecycleBattleStateCheck()
         {
-            var chatEntries = EliteApi.Chat.ChatEntries.ToList();
-            var invalidTargetPattern = new Regex("Unable to see");
+            // A copy, because lines keep arriving; those are left for the next pass.
+            var entries = EliteApi.Chat.ChatEntries.Where(x => x.Id > Memory.HandledChatId).ToList();
+            if (entries.Count == 0) return;
 
-            List<ChatEntry> matches = chatEntries
-                .Where(x => invalidTargetPattern.IsMatch(x.Text)).ToList();
-
-            foreach (ChatEntry m in matches.Where(x => x.Timestamp.ToString() == DateTime.Now.ToString()))
+            // Players may write the same words.
+            if (entries.Any(x => !x.IsFromPlayer && x.Text.Contains("Unable to see")))
             {
                 EliteApi.Windower.SendString(Constants.AttackOff);
                 LogViewModel.Write("Recycled battle stance to properly engage the target.");
             }
+
+            // Not earlier: a command that could not be sent is tried again.
+            Memory.HandledChatId = entries.Max(x => x.Id);
         }
     }
 }
