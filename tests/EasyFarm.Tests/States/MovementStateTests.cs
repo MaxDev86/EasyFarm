@@ -3,7 +3,10 @@ using EasyFarm.States;
 using EasyFarm.Tests.TestTypes;
 using EasyFarm.Tests.TestTypes.Mocks;
 using MemoryAPI.Navigation;
+using MemoryAPI.Windower;
 using Xunit;
+using AbilityType = EasyFarm.Parsing.AbilityType;
+using Keys = FFXI.Memory.Keys;
 
 namespace EasyFarm.Tests.States
 {
@@ -70,6 +73,53 @@ namespace EasyFarm.Tests.States
 
             Assert.Equal(0, MockEliteAPI.Navigator.TurnCount);
             Assert.Equal(0, action.Usages);
+        }
+
+        [Theory]
+        [InlineData(AbilityType.Jobability)] // The second action is not used any more.
+        [InlineData(AbilityType.Magic)] // A spell that does not start is not tried again either.
+        public void NothingIsUsedOnAMonsterThatTookTheTargetsPlaceWithinRange(AbilityType type)
+        {
+            var target = (MockUnit)FindUnit();
+            target.ServerId = 1;
+            var actions = new[] { FindAbility(), FindAbility() };
+            foreach (var action in actions)
+            {
+                action.AbilityType = type;
+                action.Distance = 20;
+            }
+
+            var windower = new ReplacingWindower(target);
+            var memory = new MockEliteAPIAdapter(MockEliteAPI) { Windower = windower };
+
+            new Executor(memory).UseTargetedActions(actions, target);
+
+            Assert.Equal(1, windower.CommandCount);
+            Assert.Empty(MockEliteAPI.Navigator.Destinations);
+        }
+
+        /// <summary>Another monster takes the target's place as soon as something is used on it.</summary>
+        private class ReplacingWindower : IWindowerTools
+        {
+            private readonly MockUnit _target;
+
+            public ReplacingWindower(MockUnit target)
+            {
+                _target = target;
+            }
+
+            public int CommandCount { get; private set; }
+
+            public void SendString(string text)
+            {
+                if (!text.StartsWith("/valid")) return;
+                CommandCount++;
+                _target.ServerId = 2;
+            }
+
+            public void SendKeyPress(Keys key)
+            {
+            }
         }
     }
 }

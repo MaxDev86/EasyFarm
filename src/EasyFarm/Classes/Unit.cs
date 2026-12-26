@@ -51,6 +51,12 @@ namespace EasyFarm.Classes
         /// </summary>
         public int Id { get; set; }
 
+        /// <inheritdoc />
+        public int ServerId
+        {
+            get { return _npc.ServerID(Id); }
+        }
+
         /// <summary>
         ///     The unit's claim id; zero for unclaimed.
         /// </summary>

@@ -140,6 +140,7 @@ namespace EasyFarm.Tests.TestTypes.Mocks
     public class MockNPC
     {
         public int ClaimID { get; set; }
+        public int ServerID { get; set; }
         public double Distance { get; set; }
         public Position Position { get; set; } = new Position();
         public short HealthPercent { get; set; }
@@ -178,6 +179,11 @@ namespace EasyFarm.Tests.TestTypes.Mocks
         }
 
         public Dictionary<int, MockNPC> Entities { get; set; } = new Dictionary<int, MockNPC>();
+
+        public int ServerID(int id)
+        {
+            return Entities[id].ServerID;
+        }
 
         public int ClaimedID(int id)
         {

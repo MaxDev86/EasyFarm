@@ -22,6 +22,10 @@ namespace MemoryAPI
     public interface INPCTools
     {
         int ClaimedID(int id);
+
+        /// <summary>Tells apart two entities that have the same id one after the other.</summary>
+        int ServerID(int id);
+
         double Distance(int id);
         Position GetPosition(int id);
         short HPPCurrent(int id);
