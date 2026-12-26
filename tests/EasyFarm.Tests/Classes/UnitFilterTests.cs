@@ -134,17 +134,32 @@ namespace EasyFarm.Tests.Classes
             time += 300;
             Assert.True(sut.MobFilter(api, mob, config));
 
-            player.Name = "Another";
+            // A new search would find this one first.
+            var other = new MockNPC { Name = "Somebody", ServerID = 3, IsRendered = true, NPCType = NpcType.PC, PosX = 50 };
+            mockApi.NPC.AddOrUpdateEntity(4, other);
             Assert.True(sut.MobFilter(api, mob, config));
-            player.PosX = 50; // The position is always the current one.
-            Assert.False(sut.MobFilter(api, mob, config));
-            player.PosX = 0;
             time += 300;
             Assert.False(sut.MobFilter(api, mob, config));
+            other.PosX = 0; // The position is always the current one.
+            Assert.True(sut.MobFilter(api, mob, config));
 
             // Another name is searched for at once.
-            config.FollowedPlayer = "Another";
+            config.FollowedPlayer = "Nobody";
+            Assert.False(sut.MobFilter(api, mob, config));
+        }
+
+        [Fact]
+        public void MonstersNearAPlayerWhoJustLeftAreNotAttacked()
+        {
+            sut = new UnitFilters(() => 1000);
+            config.FollowedPlayer = " somebody";
+            config.WanderDistance = 10;
+            var player = new MockNPC { Name = "Somebody", ServerID = 2, IsRendered = true, NPCType = NpcType.PC };
+            mockApi.NPC.AddOrUpdateEntity(5, player);
             Assert.True(sut.MobFilter(api, mob, config));
+
+            player.IsRendered = false;
+            Assert.False(sut.MobFilter(api, mob, config));
         }
 
         [Theory]

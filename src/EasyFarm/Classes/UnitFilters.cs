@@ -158,14 +158,16 @@ namespace EasyFarm.Classes
 
         /// <summary>
         /// Searches all units only once for a whole round of monsters, also when the player is not there. The result
-        /// is kept no longer than the entities themselves are, and the unit still reports its current position.
+        /// is kept no longer than the entities themselves are. A player who left meanwhile is searched for again.
         /// </summary>
         private IUnit FindFollowedPlayer(IMemoryAPI fface, string name)
         {
             var now = _clock();
-            if (now < _followedUntil && ReferenceEquals(fface, _followedIn) && name == _followedName) return _followedPlayer;
+            var units = new UnitService(fface);
+            var isKnown = now < _followedUntil && ReferenceEquals(fface, _followedIn) && name == _followedName;
+            if (isKnown && (_followedPlayer == null || units.IsUnitToFollow(_followedPlayer, name))) return _followedPlayer;
 
-            _followedPlayer = new UnitService(fface).GetUnitToFollow(name);
+            _followedPlayer = units.GetUnitToFollow(name);
             _followedIn = fface;
             _followedName = name;
             _followedUntil = now + EntityCache.LifetimeMilliseconds;

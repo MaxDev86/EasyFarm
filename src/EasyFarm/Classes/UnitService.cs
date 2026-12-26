@@ -87,14 +87,18 @@ namespace EasyFarm.Classes
         /// <inheritdoc />
         public IUnit GetUnitToFollow(string name)
         {
-            name = name?.Trim();
-            if (string.IsNullOrEmpty(name)) return null;
+            return string.IsNullOrWhiteSpace(name) ? null : Units.FirstOrDefault(x => IsUnitToFollow(x, name));
+        }
 
+        /// <summary>
+        /// Whether the unit is the player with the given name right now. Its slot may belong to another one later.
+        /// </summary>
+        public bool IsUnitToFollow(IUnit unit, string name)
+        {
             // Players who left can stay listed with their name, server ID and last position, but are not rendered.
-            return Units
-                .Where(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase))
-                .Where(x => x.NpcType == NpcType.PC && x.IsRendered)
-                .FirstOrDefault(x => x.ServerId != 0 && x.ServerId != _fface.Player.ID);
+            return string.Equals(unit.Name, name.Trim(), StringComparison.OrdinalIgnoreCase) &&
+                   unit.NpcType == NpcType.PC && unit.IsRendered &&
+                   unit.ServerId != 0 && unit.ServerId != _fface.Player.ID;
         }
     }
 }
