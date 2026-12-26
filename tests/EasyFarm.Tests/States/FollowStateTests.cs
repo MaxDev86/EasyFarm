@@ -204,6 +204,24 @@ namespace EasyFarm.Tests.States
             Assert.Equal(new[] { 12f, 15f }, MockEliteAPI.Navigator.Destinations.Cast<Position>().Select(x => x.X));
         }
 
+        /// <summary>A point that is not reached must not hold up the other states.</summary>
+        [Fact]
+        public void EachWalkGetsOnlyTheTimeThatIsLeft()
+        {
+            UseTrail();
+            LeadTo(40, 10);
+            _sut.WalkTime = TimeSpan.FromMilliseconds(200);
+            MockEliteAPI.Navigator.OnGotoWaypoint = _ => Thread.Sleep(80);
+
+            _sut.Run();
+
+            var limits = MockEliteAPI.Navigator.TimeLimits;
+            Assert.True(limits.Count > 1);
+            Assert.All(limits, x => Assert.True(x <= _sut.WalkTime));
+            Assert.Equal(limits.OrderByDescending(x => x), limits);
+            Assert.True(limits[1] < TimeSpan.FromMilliseconds(130));
+        }
+
         [Fact]
         public void TheKeysAreReleasedWhenFollowingEnds()
         {

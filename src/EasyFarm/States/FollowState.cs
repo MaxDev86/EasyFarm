@@ -134,7 +134,8 @@ namespace EasyFarm.States
                 EliteApi.Navigator.GotoWaypoint(
                     new Position { X = next.X, Y = position.Y, Z = next.Z },
                     _isStuck && Config.IsObjectAvoidanceEnabled,
-                    keepRunning: true);
+                    keepRunning: true,
+                    timeLimit: end - DateTime.Now);
             } while (DateTime.Now < end);
 
             var current = EliteApi.Player.Position;

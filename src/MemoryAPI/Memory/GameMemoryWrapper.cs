@@ -85,6 +85,7 @@ namespace MemoryAPI.Memory
         public class NavigationTools : INavigatorTools
         {
             private const double TooCloseDistance = 1.5;
+            private static readonly TimeSpan DefaultTimeLimit = TimeSpan.FromSeconds(5);
 
             private readonly EliteAPI _api;
             private readonly EntityCache _entities;
@@ -123,17 +124,17 @@ namespace MemoryAPI.Memory
                     Math.Pow(position.Z - player.Z, 2));
             }
 
-            public void GotoWaypoint(Position position, bool useObjectAvoidance, bool keepRunning)
+            public void GotoWaypoint(Position position, bool useObjectAvoidance, bool keepRunning, TimeSpan? timeLimit = null)
             {
                 if (!(DistanceTo(position) > DistanceTolerance)) return;
-                MoveForwardTowardsPosition(() => position, useObjectAvoidance);
+                MoveForwardTowardsPosition(() => position, useObjectAvoidance, timeLimit ?? DefaultTimeLimit);
                 if (!keepRunning) Reset();
             }
 
             public bool GotoNPC(int id, bool useObjectAvoidance)
             {
                 var entity = new TrackedEntity(_entities, id);
-                MoveForwardTowardsPosition(entity.FindPosition, useObjectAvoidance);
+                MoveForwardTowardsPosition(entity.FindPosition, useObjectAvoidance, DefaultTimeLimit);
 
                 var position = entity.FindPosition();
                 if (position != null)
@@ -149,11 +150,13 @@ namespace MemoryAPI.Memory
 
             /// <param name="targetPosition">Asked again and again while moving. Null: there is nothing to walk to any more.</param>
             /// <param name="useObjectAvoidance"></param>
+            /// <param name="timeLimit"></param>
             private void MoveForwardTowardsPosition(
                 Func<Position> targetPosition,
-                bool useObjectAvoidance)
+                bool useObjectAvoidance,
+                TimeSpan timeLimit)
             {
-                DateTime duration = DateTime.Now.AddSeconds(5);
+                DateTime duration = DateTime.Now + timeLimit;
 
                 while (DateTime.Now < duration)
                 {

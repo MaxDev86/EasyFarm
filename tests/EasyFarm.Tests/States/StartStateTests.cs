@@ -197,7 +197,7 @@ namespace EasyFarm.Tests.States
             {
             }
 
-            public void GotoWaypoint(Position position, bool useObjectAvoidance, bool keepRunning)
+            public void GotoWaypoint(Position position, bool useObjectAvoidance, bool keepRunning, System.TimeSpan? timeLimit = null)
             {
             }
 

@@ -103,6 +103,7 @@ namespace EasyFarm.Tests.TestTypes.Mocks
         public double DistanceTolerance { get; set; }
         public bool IsRunning { get; set; }
         public bool IsAvoidingObstacles { get; private set; }
+        public List<System.TimeSpan?> TimeLimits { get; } = new List<System.TimeSpan?>();
 
         /// <summary>What was walked to: positions and ids.</summary>
         public List<object> Destinations { get; } = new List<object>();
@@ -123,11 +124,12 @@ namespace EasyFarm.Tests.TestTypes.Mocks
             TurnCount++;
         }
 
-        public void GotoWaypoint(Position position, bool useObjectAvoidance, bool keepRunning)
+        public void GotoWaypoint(Position position, bool useObjectAvoidance, bool keepRunning, System.TimeSpan? timeLimit = null)
         {
             Destinations.Add(position);
             IsRunning = keepRunning;
             IsAvoidingObstacles = useObjectAvoidance;
+            TimeLimits.Add(timeLimit);
             OnGotoWaypoint?.Invoke(position);
         }
 
