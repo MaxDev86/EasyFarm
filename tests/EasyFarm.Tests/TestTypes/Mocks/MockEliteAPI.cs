@@ -102,12 +102,16 @@ namespace EasyFarm.Tests.TestTypes.Mocks
     {
         public double DistanceTolerance { get; set; }
         public bool IsRunning { get; set; }
+        public bool IsAvoidingObstacles { get; private set; }
 
         /// <summary>What was walked to: positions and ids.</summary>
         public List<object> Destinations { get; } = new List<object>();
 
         /// <summary>Happens while the character walks to a unit.</summary>
         public System.Action OnGotoNPC { get; set; }
+
+        /// <summary>Happens while the character walks to a position.</summary>
+        public System.Action<Position> OnGotoWaypoint { get; set; }
 
         /// <summary>Whether the unit walked to leaves, and another one takes its id.</summary>
         public bool IsUnitReplaced { get; set; }
@@ -122,6 +126,9 @@ namespace EasyFarm.Tests.TestTypes.Mocks
         public void GotoWaypoint(Position position, bool useObjectAvoidance, bool keepRunning)
         {
             Destinations.Add(position);
+            IsRunning = keepRunning;
+            IsAvoidingObstacles = useObjectAvoidance;
+            OnGotoWaypoint?.Invoke(position);
         }
 
         public bool GotoNPC(int ID, bool useObjectAvoidance)
@@ -179,6 +186,10 @@ namespace EasyFarm.Tests.TestTypes.Mocks
         }
 
         public Dictionary<int, MockNPC> Entities { get; set; } = new Dictionary<int, MockNPC>();
+
+        public void Refresh(int id)
+        {
+        }
 
         public int ServerID(int id)
         {

@@ -30,6 +30,29 @@ namespace EasyFarm.Tests.Classes
             Assert.True(await stop.WaitAsync(TimeSpan.FromSeconds(5)));
         }
 
+        [Fact]
+        public void TheFollowedPlayersPathIsRecorded()
+        {
+            var mock = MockEliteAPI.Create();
+            mock.Player.Position = new Position();
+            mock.NPC.AddOrUpdateEntity(5, new MockNPC
+            {
+                Name = "Somebody", ServerID = 2, IsRendered = true, NPCType = NpcType.PC, Position = new Position { X = 5 }
+            });
+            var trail = new LeaderTrail(mock.AsMemoryApi(), () => "Somebody");
+            var sut = new PlayerMonitor(mock.AsMemoryApi(), trail);
+
+            sut.Start();
+            try
+            {
+                Assert.True(SpinWait.SpinUntil(() => trail.Count == 1, 5000));
+            }
+            finally
+            {
+                Assert.True(sut.Stop());
+            }
+        }
+
         private class BlockingPlayer : MockPlayerTools, IPlayerTools
         {
             public ManualResetEventSlim IsReading { get; } = new ManualResetEventSlim();

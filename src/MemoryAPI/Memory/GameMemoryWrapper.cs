@@ -296,6 +296,8 @@ namespace MemoryAPI.Memory
 
             public int ServerID(int id) { return (int)_entities.Get(id).ServerID; }
 
+            public void Refresh(int id) { _entities.Refresh(id); }
+
             public int ClaimedID(int id) { return (int)_entities.Get(id).ClaimID; }
 
             public double Distance(int id) { return _entities.Get(id).Distance; }

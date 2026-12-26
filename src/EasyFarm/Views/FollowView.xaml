@@ -17,7 +17,7 @@
         <Label Grid.Row="0" Grid.Column="0" Margin="5">Name</Label>
         <TextBox Grid.Row="0" Grid.Column="1" Margin="5"
                  Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
-                 ToolTip="The player to walk after. The route is not walked meanwhile, and only monsters within the Wander Distance of the player are attacked. Leave empty to follow nobody." />
+                 ToolTip="The player to walk after, on the path they take. The route is not walked meanwhile, and only monsters within the Wander Distance of the player are attacked. Leave empty to follow nobody." />
         <Label Grid.Row="1" Grid.Column="0" Margin="5">Distance</Label>
         <Slider Grid.Row="1" Grid.Column="1"                
                 Minimum="1" Maximum="25" 

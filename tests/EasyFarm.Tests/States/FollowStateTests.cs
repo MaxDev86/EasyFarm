@@ -1,5 +1,9 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
 using System.Threading;
+using EasyFarm.Classes;
 using EasyFarm.States;
 using EasyFarm.Tests.TestTypes;
 using EasyFarm.Tests.TestTypes.Mocks;
@@ -135,18 +139,148 @@ namespace EasyFarm.Tests.States
         [Fact]
         public void StartingTheBotReportsAgain()
         {
+            UseTrail();
+            LeadTo(20, 10);
             _memory.FollowReport = "following:somebody";
 
             new StartEngineState(_memory).Check();
 
             Assert.Null(_memory.FollowReport);
+            Assert.Equal(0, _memory.Trail.Count);
         }
 
-        private void AddPlayer(float x)
+        /// <summary>The leader runs around a corner. The straight line to them would lead through it.</summary>
+        [Fact]
+        public void TheCharacterTakesTheSamePathAsThePlayer()
+        {
+            UseTrail();
+            for (var x = 11; x <= 30; x++) LeadTo(x, 10);
+            for (var z = 11; z <= 30; z++) LeadTo(30, z);
+            var walked = Walk(speed: 0.5f);
+
+            for (var pass = 0; pass < 200 && _sut.Check(); pass++) _sut.Run();
+
+            Assert.False(_sut.Check());
+            Assert.False(MockEliteAPI.Navigator.IsRunning);
+            Assert.All(walked, x => Assert.True(x.Z < 11.5 || x.X > 28.5, $"{x.X} {x.Z}"));
+            Assert.InRange(walked[walked.Count - 1].Z, 24, 26); // The follow distance is kept.
+            Assert.DoesNotContain(PlayerSlot, MockEliteAPI.Navigator.Destinations);
+        }
+
+        [Fact]
+        public void TheCharacterWalksToWhereThePlayerWasLastSeen()
+        {
+            UseTrail();
+            for (var x = 11; x <= 20; x++) LeadTo(x, 10);
+            var walked = Walk(speed: 0.5f);
+            MockEliteAPI.NPC.Entities[PlayerSlot].IsRendered = false;
+
+            Assert.True(_sut.Check());
+            Assert.Equal("last seen:somebody", _memory.FollowReport);
+            for (var pass = 0; pass < 100 && _sut.Check(); pass++) _sut.Run();
+
+            Assert.False(_sut.Check());
+            Assert.Equal("missing:somebody", _memory.FollowReport);
+            Assert.InRange(walked[walked.Count - 1].X, 19, 20);
+            Assert.False(MockEliteAPI.Navigator.IsRunning);
+        }
+
+        [Fact]
+        public void ACharacterWhoIsStuckAvoidsObstaclesAndSkipsAhead()
+        {
+            UseTrail();
+            for (var x = 12; x <= 30; x++) LeadTo(x, 10);
+            _sut.WalkTime = TimeSpan.Zero;
+            MockConfig.IsObjectAvoidanceEnabled = true;
+
+            _sut.Run();
+            Assert.False(MockEliteAPI.Navigator.IsAvoidingObstacles);
+            var count = _memory.Trail.Count;
+            _sut.Run();
+
+            Assert.True(MockEliteAPI.Navigator.IsAvoidingObstacles);
+            Assert.False(MockEliteAPI.Navigator.IsRunning);
+            Assert.Equal(count - 3, _memory.Trail.Count);
+            Assert.Equal(new[] { 12f, 15f }, MockEliteAPI.Navigator.Destinations.Cast<Position>().Select(x => x.X));
+        }
+
+        [Fact]
+        public void TheKeysAreReleasedWhenFollowingEnds()
+        {
+            MockEliteAPI.Navigator.IsRunning = true;
+
+            _sut.Exit();
+
+            Assert.False(MockEliteAPI.Navigator.IsRunning);
+        }
+
+        [Fact]
+        public void AWalkAroundTheCharacterIsNotRepeated()
+        {
+            UseTrail();
+            for (var turn = 0; turn < 20; turn++)
+            {
+                LeadTo(12, 10);
+                LeadTo(12, 12);
+            }
+
+            Assert.False(_sut.Check());
+            Assert.Equal(0, _memory.Trail.Count);
+        }
+
+        [Fact]
+        public void TheEngineRecordsTheTrailThatIsWalked()
+        {
+            var engine = new GameEngine(MockEliteAPI.AsMemoryApi());
+
+            var recorded = Get(Get(engine, "_playerMonitor"), "_trail");
+            var states = (List<IState>)Get(Get(engine, "_stateMachine"), "_states");
+
+            Assert.NotNull(recorded);
+            Assert.Same(recorded, states.OfType<FollowState>().Single().Memory.Trail);
+        }
+
+        private static object Get(object owner, string field)
+        {
+            return owner.GetType().GetField(field, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(owner);
+        }
+
+        private void UseTrail()
+        {
+            _memory.Trail = new LeaderTrail(MockEliteAPI.AsMemoryApi(), () => MockConfig.FollowedPlayer);
+        }
+
+        private void LeadTo(float x, float z)
+        {
+            AddPlayer(x, z);
+            _memory.Trail.Record();
+        }
+
+        /// <summary>Lets the character move towards what it walks to, a step at a time.</summary>
+        /// <returns>Everywhere it went.</returns>
+        private List<Position> Walk(float speed)
+        {
+            var walked = new List<Position>();
+            _sut.WalkTime = TimeSpan.FromMilliseconds(5);
+            MockEliteAPI.Navigator.OnGotoWaypoint = target =>
+            {
+                var position = MockEliteAPI.Player.Position;
+                var x = target.X - position.X;
+                var z = target.Z - position.Z;
+                var step = Math.Min(1, speed / Math.Sqrt(x * x + z * z));
+                position = new Position { X = (float)(position.X + x * step), Z = (float)(position.Z + z * step) };
+                MockEliteAPI.Player.Position = position;
+                walked.Add(position);
+            };
+            return walked;
+        }
+
+        private void AddPlayer(float x, float z = 10)
         {
             MockEliteAPI.NPC.AddOrUpdateEntity(PlayerSlot, new MockNPC
             {
-                Name = "Somebody", ServerID = 2, IsRendered = true, NPCType = NpcType.PC, PosX = x, PosZ = 10
+                Name = "Somebody", ServerID = 2, IsRendered = true, NPCType = NpcType.PC, PosX = x, PosZ = z,
+                Position = new Position { X = x, Z = z }
             });
         }
     }

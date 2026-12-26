@@ -4,6 +4,9 @@ Planned work. Finished items move to [CHANGELOG.md](CHANGELOG.md).
 
 ## Check in the live game
 These are covered by automated tests only.
+- Follow a player around corners and obstacles, up and down slopes, and while they run on during a fight; the
+  character should take the same path without stopping all the time or running past corners.
+- Follow a player who leaves the zone on foot; the character should walk to where they were last seen.
 - Close one of two EasyFarm windows that use the same character; the addon should stay loaded.
 - Record a route; switch characters, or clear or load a route, while recording.
 - Use an offensive Start action, with another monster selected in the game; it should be used on the

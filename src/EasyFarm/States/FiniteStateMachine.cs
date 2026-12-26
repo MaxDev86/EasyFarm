@@ -69,10 +69,12 @@ namespace EasyFarm.States
             _states.AddRange(states);
         }
 
-        public FiniteStateMachine(IMemoryAPI fface)
+        /// <param name="fface"></param>
+        /// <param name="trail">The path of the followed player, which has to be recorded meanwhile.</param>
+        public FiniteStateMachine(IMemoryAPI fface, LeaderTrail trail)
         {
             _fface = fface;
-            var stateMemory = new StateMemory(fface);
+            var stateMemory = new StateMemory(fface) {Trail = trail};
 
             //Create the states
             AddState(new DeadState(stateMemory) {Priority = 7});
