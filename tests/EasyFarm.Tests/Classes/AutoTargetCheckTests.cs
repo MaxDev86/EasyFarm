@@ -112,20 +112,23 @@ namespace EasyFarm.Tests.Classes
 
             Connect();
 
-            AssertSent(Ask, Off, Ask);
+            AssertSent(Off, Ask);
             Assert.False(_game.IsOn);
             Assert.Equal(0, Warnings);
         }
 
         [Fact]
-        public void NothingIsTurnedOffThatIsOffAlready()
+        public void ItIsTurnedOffWithoutWaitingForAnAnswer()
         {
+            // As with a client in another language.
             Config.Instance.TurnOffAutoTarget = true;
-            _game.IsOn = false;
+            _sut.AnswerTimeout = TimeSpan.FromSeconds(10);
+            _game.Answer = _ => null;
 
             Connect();
 
-            AssertSent(Ask);
+            AssertSent(Off, Ask);
+            Assert.False(_game.IsOn);
         }
 
         [Fact]
@@ -136,7 +139,7 @@ namespace EasyFarm.Tests.Classes
 
             Connect();
 
-            AssertSent(Ask, Off, Ask);
+            AssertSent(Off, Ask);
             Assert.Equal(1, Warnings);
         }
 
@@ -155,7 +158,7 @@ namespace EasyFarm.Tests.Classes
 
             // The chat was only late.
             _sut.OnChatStatusChanged(ChatStatus.Connected);
-            AssertSent(Off, Ask);
+            AssertSent(Off, Off, Ask);
         }
 
         [Fact]
@@ -176,7 +179,7 @@ namespace EasyFarm.Tests.Classes
             // As when they are loaded.
             Config.Instance.TurnOffAutoTarget = true;
             _sut.Begin();
-            AssertSent(Ask, Off, Ask);
+            AssertSent(Off, Ask);
         }
 
         [Fact]
@@ -209,7 +212,6 @@ namespace EasyFarm.Tests.Classes
         [Fact]
         public void NothingIsSentToACharacterThatIsNoLongerSelected()
         {
-            Config.Instance.TurnOffAutoTarget = true;
             _sut.AnswerTimeout = TimeSpan.FromSeconds(10);
             _game.Answer = _ => null;
             Connect();
@@ -235,7 +237,7 @@ namespace EasyFarm.Tests.Classes
         }
 
         [Theory]
-        [InlineData(ChatStatus.Connected, new[] { Ask, Off, Ask })]
+        [InlineData(ChatStatus.Connected, new[] { Off, Ask })]
         [InlineData(ChatStatus.NotConnected, new[] { Off })]
         public void ARequestToTurnItOffIsNotLostWhenTheGameIsBusy(ChatStatus status, string[] expected)
         {
@@ -285,7 +287,7 @@ namespace EasyFarm.Tests.Classes
                 AppServices.SendChatStatus(statusLater);
                 master.TurnOffAutoTargetCommand.Execute(null);
                 AssertSent(statusLater == ChatStatus.Connected
-                    ? new[] { Ask, Ask, Ask, Off, Ask }
+                    ? new[] { Ask, Ask, Off, Ask }
                     : new[] { Ask, Ask, Off });
                 Assert.Empty(master.WarningText);
                 Assert.False(Config.Instance.TurnOffAutoTarget);
@@ -324,12 +326,12 @@ namespace EasyFarm.Tests.Classes
                 Assert.Equal(2, Warnings);
 
                 new SettingsViewModel().TurnOffAutoTarget = true;
-                AssertSent(Ask, Ask, Ask, Off, Ask);
+                AssertSent(Ask, Ask, Off, Ask);
                 Assert.False(_game.IsOn);
 
                 Assert.True(ViewModelBase.CloseSession());
                 AppServices.SendChatStatus(ChatStatus.Connected);
-                AssertSent(Ask, Ask, Ask, Off, Ask);
+                AssertSent(Ask, Ask, Off, Ask);
             });
         }
 
