@@ -51,7 +51,8 @@ Existing `.eup` settings and `.ewl` routes still load.
 
 ### Fixed
 - End actions are used once after every fight. Before, they were skipped when the next monster was
-  found right away, and otherwise used again and again until there was one.
+  found right away, and otherwise used again and again until there was one. A fight that ended while
+  the bot was paused does not count.
 - Auto-Fill no longer offers the scroll of a spell, an item with the same name, next to the spell.
 - Start actions used on the monster select it and move into range first; before, they were used on
   whatever was selected in the game. They follow the buffs in the list and wait for trusts.

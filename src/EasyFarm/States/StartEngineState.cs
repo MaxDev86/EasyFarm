@@ -52,6 +52,9 @@ namespace EasyFarm.States
             // The target may be kept from before the pause.
             Memory.HandledChatId = ChatEntry.LatestId;
 
+            // A fight that ended during the pause is over; its End actions would come too late.
+            if (!UnitFilters.MobFilter(EliteApi, Target, Config)) Memory.IsEndPending = false;
+
             // The action filters skip these silently.
             foreach (var action in Config.BattleLists.Actions.Where(x => x.IsEnabled && !string.IsNullOrWhiteSpace(x.Name)))
             {

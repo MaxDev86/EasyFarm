@@ -103,6 +103,24 @@ namespace EasyFarm.Tests.States
             Assert.False(_memory.IsEndPending);
         }
 
+        [Theory]
+        [InlineData(false, 0)]
+        [InlineData(true, 1)]
+        public void AfterAPauseActionsAreOnlyUsedWhenTheFightGoesOn(bool isMonsterLeft, int uses)
+        {
+            ChooseTarget();
+            _target.Status = Status.Fighting;
+            Fight();
+
+            _filters.Result = isMonsterLeft;
+            new StartEngineState(_memory).Check();
+            _filters.Result = false;
+            _target.IsDead = true;
+            RunTwice();
+
+            Assert.Equal(uses, _commands.Sent.Count);
+        }
+
         /// <summary>As the state that looks for monsters does.</summary>
         private void ChooseTarget()
         {
