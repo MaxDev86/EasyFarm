@@ -58,7 +58,7 @@ namespace EasyFarm.Tests.Classes
             LogEntries logEntries, 
             string logMessage)
         {
-            var result = logEntries.LoggedItems.FirstOrDefault();
+            var result = logEntries.LoggedItems.FirstOrDefault()?.Text;
             Assert.NotNull(result);
             Assert.Equal(logMessage, result);
         }

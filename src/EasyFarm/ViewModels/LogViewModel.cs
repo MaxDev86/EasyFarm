@@ -18,6 +18,7 @@
 using System.Collections.ObjectModel;
 using EasyFarm.Classes;
 using EasyFarm.Infrastructure;
+using EasyFarm.Logging;
 
 namespace EasyFarm.ViewModels
 {
@@ -31,17 +32,19 @@ namespace EasyFarm.ViewModels
             ViewName = "Log";
         }
 
-        public ObservableCollection<string> LoggedItems
+        public ObservableCollection<LogLine> LoggedItems
         {
             get { return LogEntries.LoggedItems; }
             set { SetProperty(ref LogEntries.LoggedItems, value); }
         }
 
+        /// <summary>Adds a line to the Log tab and to the log file.</summary>
         public static void Write(string message)
         {
             lock (LockObject)
             {
                 LogEntries.Write(message);
+                Logger.Log(new LogEntry(LoggingEventType.Information, message));
             }
         }
     }
