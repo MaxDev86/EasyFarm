@@ -15,6 +15,11 @@ DLLs no longer work with the current game client.
 
 Existing `.eup` settings and `.ewl` routes still load.
 
+### Added
+- Actions can be dragged to change their order or to move them to another list, with all their
+  settings. Alt+Up and Alt+Down change the order too. Only trusts can be moved to
+  the Trusts list.
+
 ### Changed
 - The repository uses the same layout as Cure Please and VanaScope: `src/` for the
   application, `tests/` for the tests.
@@ -43,6 +48,15 @@ Existing `.eup` settings and `.ewl` routes still load.
 - Auto-Fill no longer offers the scroll of a spell, an item with the same name, next to the spell.
 - Start actions used on the monster select it and move into range first; before, they were used on
   whatever was selected in the game. They follow the buffs in the list and wait for trusts.
+- An action in the Trusts list that is not a trust no longer keeps the bot from fighting. It is
+  turned off when it is filled in or activated there, and skipped in existing settings.
+- A buff in the Pull list, or a Pull action set for other monsters, no longer keeps the bot from
+  walking up to the monster. Battle actions no longer wait for a pull that is not meant for the
+  monster.
+- Adding, deleting or clearing actions while the bot is running can no longer make it fail or pause.
+- Actions used on the monster are only sent while it is alive and selected. Before, a spell could be
+  tried for 3 seconds without a target ("A command error occurred"), for example when the monster
+  died just before.
 - "Max Use" no longer allows one use too many, and always starts over with the next monster.
 - After changing an action's name without Auto-Fill, the previous action is no longer used. The
   action is skipped, and the Log tab asks to auto-fill it.

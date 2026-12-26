@@ -39,9 +39,12 @@ namespace EasyFarm.Classes
         {
         }
 
+        /// <summary>
+        ///     The current actions of all lists. Can be used on any thread, see <see cref="BattleList.CurrentActions"/>.
+        /// </summary>
         public IEnumerable<BattleAbility> Actions
         {
-            get { return this.SelectMany(x => x.Actions); }
+            get { return this.SelectMany(x => x.CurrentActions); }
         }
 
         /// <summary>

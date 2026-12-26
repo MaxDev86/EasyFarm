@@ -14,11 +14,23 @@ These are covered by automated tests only.
 - Use an offensive Start action, with another monster selected in the game; it should be used on the
   monster the bot is about to fight.
 - Use an End action with several monsters close together; it should be used after every fight.
+- Use only a buff in the Pull list; it should be used, and the bot should still walk up and fight.
+- Use a spell without a use limit in the Battle list, with several monsters attacking; there should be
+  no "A command error occurred" when a monster dies and the next one is chosen.
+- Drag actions within a list, to other lists and onto the name of a closed list, also while the bot
+  is running.
 - Fight undead with a cure set to Enemy in the Battle list; it should damage the monster.
 
 ## Known gaps
 - Some instanced wave battlefields do not expose monsters the way other zones do, so no
   targets are found there.
+
+## Next
+- Turn off trusts that are activated or filled in outside the Trusts list, skip them there while the
+  bot is running, and mention it in the Log tab. They are treated as buffs there: the bot does not
+  check whether they are already in the party.
+- Add the publish profiles (`src/EasyFarm/Properties/PublishProfiles/*.pubxml`) to the repository;
+  `.gitignore` excludes them.
 
 ## Planned features
 - More farming modes (FoV, GoV, Dynamis)

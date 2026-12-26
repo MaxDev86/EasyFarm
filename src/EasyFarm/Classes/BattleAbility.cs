@@ -523,6 +523,16 @@ namespace EasyFarm.Classes
         internal bool IsUsedOnTarget => Command != null && Command.EndsWith("<t>", StringComparison.Ordinal);
 
         /// <summary>
+        ///     Whether the action was added but not filled in yet, so that it may still become anything.
+        /// </summary>
+        internal bool IsBlank => AbilityType == AbilityType.Unknown && string.IsNullOrWhiteSpace(Name) && string.IsNullOrWhiteSpace(Command);
+
+        /// <summary>
+        ///     The name shown to the user, also while there is none.
+        /// </summary>
+        internal string DisplayName => string.IsNullOrWhiteSpace(Name) ? "New Action" : Name;
+
+        /// <summary>
         ///     Whether the command is still the one of another move, because the name was changed without auto-filling.
         /// </summary>
         internal bool IsCommandOutdated

@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:views="clr-namespace:EasyFarm.Views"
+             xmlns:dragDrop="urn:gong-wpf-dragdrop"
              xmlns:local="clr-namespace:EasyFarm.Classes"
              mc:Ignorable="d"
              d:DesignHeight="300"
@@ -22,11 +23,13 @@
                 </Grid.ColumnDefinitions>
                 <CheckBox
                     Grid.Column="0"
+                    dragDrop:DragDrop.DragSourceIgnore="True"
                     IsChecked="{Binding IsEnabled}"
                     ToolTip="Sets the move as active. "/>
                 <TextBlock 
                     Grid.Column="1"
-                    Text="{Binding Path=Name, TargetNullValue='New Action'}" />
+                    Text="{Binding Path=Name, TargetNullValue='New Action'}"
+                    ToolTip="Drag to change the order or the list. Alt+Up and Alt+Down also change the order. " />
             </Grid>
         </HierarchicalDataTemplate>
 
@@ -73,6 +76,10 @@
                       Margin="5"
                       Grid.Column="0"
                       ItemsSource="{Binding BattleLists}"
+                      dragDrop:DragDrop.IsDragSource="True"
+                      dragDrop:DragDrop.IsDropTarget="True"
+                      dragDrop:DragDrop.DropTargetAdornerBrush="{DynamicResource MahApps.Brushes.Accent}"
+                      PreviewKeyDown="Master_OnPreviewKeyDown"
                       SelectedItemChanged="Master_OnSelectedItemChanged">
             </TreeView>
 

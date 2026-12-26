@@ -16,6 +16,7 @@
 // If not, see <http://www.gnu.org/licenses/>.
 // ///////////////////////////////////////////////////////////////////
 
+using System.Collections.Generic;
 using System.Linq;
 using EasyFarm.Classes;
 using EasyFarm.UserSettings;
@@ -27,6 +28,13 @@ namespace EasyFarm.States
     {
         public SummonTrustsState(StateMemory memory) : base(memory)
         {
+        }
+
+        /// <summary>Anything else never joins the party, and would be cast again and again.</summary>
+        private IEnumerable<BattleAbility> FindTrusts()
+        {
+            var list = Config.BattleLists["Trusts"];
+            return list.CurrentActions.Where(x => x.IsEnabled && list.IsUsable(x));
         }
 
         private bool PartyHasSpace()
@@ -112,8 +120,7 @@ namespace EasyFarm.States
             if (new RestState(Memory).Check()) return false;
             if (!EliteApi.Player.Status.Equals(Status.Standing)) return false;
 
-            var trusts = Config.BattleLists["Trusts"].Actions
-                .Where(t => t.IsEnabled)
+            var trusts = FindTrusts()
                 .Where(t => ActionFilters.BuffingFilter(EliteApi, t))
                 .ToList();
 
@@ -137,8 +144,7 @@ namespace EasyFarm.States
         public override void Run()
         {
             if (EliteApi.Player.Status.Equals(Status.Fighting)) return;
-            var trusts = Config.BattleLists["Trusts"].Actions.Where(t => t.IsEnabled);
-            foreach (var trust in trusts)
+            foreach (var trust in FindTrusts())
                 if (TrustNeedsSummoning(trust) && AbilityUtils.IsRecastable(EliteApi, trust))
                     Executor.UseActions(new[] {trust});
         }
