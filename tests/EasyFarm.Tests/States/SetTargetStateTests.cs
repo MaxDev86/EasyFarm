@@ -16,6 +16,7 @@
 // If not, see <http://www.gnu.org/licenses/>.
 // ///////////////////////////////////////////////////////////////////
 using System;
+using System.Reflection;
 using System.Threading;
 using EasyFarm.Classes;
 using EasyFarm.Parsing;
@@ -57,6 +58,43 @@ namespace EasyFarm.Tests.States
             Thread.Sleep(TimeSpan.FromSeconds(Constants.UnitArrayCheckRate + 0.1));
             sut.Check();
             Assert.Equal(1, action.Usages);
+        }
+
+        [Fact]
+        public void ACureWithoutEffectIsTriedAgainOnTheNextMonster()
+        {
+            AddMonster(Next);
+            var cure = FindAbility();
+            cure.Name = "Cure";
+            cure.Command = "/magic Cure <t>";
+            MockConfig.BattleLists["Battle"].Actions.Add(cure);
+            var memory = CreateStateMemory();
+            var alive = new OnlyOneIsAlive { Id = Next };
+            memory.UnitFilters = alive;
+            var sut = new SetTargetState(memory);
+            Thread.Sleep(TimeSpan.FromSeconds(Constants.UnitArrayCheckRate + 0.1));
+            sut.Check();
+            var property = typeof(BattleAbility).GetProperty("NoEffectOn", BindingFlags.Instance | BindingFlags.NonPublic);
+            property.SetValue(cure, memory.Target);
+            Assert.False(ActionFilters.IsForTarget(cure, memory.Target));
+
+            // Not in the middle of the fight.
+            Thread.Sleep(TimeSpan.FromSeconds(Constants.UnitArrayCheckRate + 0.1));
+            sut.Check();
+            Assert.False(ActionFilters.IsForTarget(cure, memory.Target));
+
+            // It dies, and another one takes its number and has the same name.
+            alive.Id = 0;
+            memory.IsEndPending = false;
+            sut.Check();
+            Assert.Null(memory.Target);
+            alive.Id = Next;
+            Thread.Sleep(TimeSpan.FromSeconds(Constants.UnitArrayCheckRate + 0.1));
+            sut.Check();
+
+            Assert.Equal(Next, memory.Target.Id);
+            Assert.Null(property.GetValue(cure));
+            Assert.True(ActionFilters.IsForTarget(cure, memory.Target));
         }
 
         [Fact]

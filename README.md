@@ -32,7 +32,7 @@ Development has slowed, and mostly happens on the weekends.
 * Administrator rights, needed to read the game's memory
 
 #### Chat Addon
-Actions with a chat trigger, and recovering from "Unable to see" messages, need the EasyFarm addon. It also reports when a cure has no effect on a monster, so that it is not cast on that monster again. Everything else works without it.
+Actions with a chat trigger, and recovering from "Unable to see" messages, need the EasyFarm addon. It also reports when a cure has no effect on a monster, so that it is not cast again in that fight. Everything else works without it.
 
 Copy the `addons/EasyFarm` folder next to `EasyFarm.exe` into `Windower4/addons`. EasyFarm loads the addon when you select a character, and the addon unloads itself when no EasyFarm window uses it any more. Copy the folder again whenever you update EasyFarm. The bottom right corner of the window shows whether chat is connected.
 

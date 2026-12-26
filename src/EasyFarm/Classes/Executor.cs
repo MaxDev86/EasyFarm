@@ -140,8 +140,8 @@ namespace EasyFarm.Classes
 
                 if (result == CastResult.Completed && action.IsCureOnTarget && IsWithoutDamage(target, resultBefore))
                 {
-                    action.NoEffectOn.Add((target.Id, target.Name));
-                    LogViewModel.Write($"{action.Name} has no effect on {target.Name}; it is not used on this one again");
+                    action.NoEffectOn = target;
+                    LogViewModel.Write($"{action.Name} has no effect on {target.Name}; it is not used again in this fight");
                 }
             }
         }

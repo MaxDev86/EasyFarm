@@ -71,13 +71,8 @@ namespace EasyFarm.Tests.Classes
 
             Assert.Equal(isUsedAgain, ActionFilters.TargetedFilter(_memory.EliteApi, action, _target));
 
-            // Another one with the same name, and one with the same number in another zone.
-            var other = (MockUnit)FindUnit();
-            other.Id = _target.Id + 1;
-            Assert.True(ActionFilters.TargetedFilter(_memory.EliteApi, action, other));
-            other.Id = _target.Id;
-            other.Name = "Ghoul";
-            Assert.True(ActionFilters.TargetedFilter(_memory.EliteApi, action, other));
+            // Another one with the same name and the same number.
+            Assert.True(ActionFilters.TargetedFilter(_memory.EliteApi, action, FindUnit()));
 
             new StartEngineState(_memory).Check();
             Assert.True(ActionFilters.TargetedFilter(_memory.EliteApi, action, _target));

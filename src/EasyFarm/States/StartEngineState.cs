@@ -44,7 +44,7 @@ namespace EasyFarm.States
             {
                 action.LastCast = DateTime.Now;
                 action.RetryAt = default(DateTime);
-                action.NoEffectOn.Clear();
+                action.NoEffectOn = null;
 
                 // Not triggered by what was written while the bot was paused.
                 action.HandledChatId = ChatEntry.LatestId;

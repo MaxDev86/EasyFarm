@@ -48,7 +48,7 @@ Existing `.eup` settings and `.ewl` routes still load.
   longer used and can be deleted.
 - The target chosen next to an action's name is used; before, only Auto-Fill decided it. Cure
   spells can be set to Enemy, for example to damage undead. With the addon, a cure without effect on a
-  monster is not used on that one again until the next start, and does not count as a pull.
+  monster is not used again in that fight, and does not count as a pull.
 
 ### Fixed
 - End actions are used once after every fight. Before, they were skipped when the next monster was
