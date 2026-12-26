@@ -32,9 +32,6 @@ namespace EasyFarm.States
     {
         private readonly RestState _restState;
 
-        /// <summary>The newest chat line that has been checked.</summary>
-        private long _handledChatId = ChatEntry.LatestId;
-
         public BattleState(StateMemory fface) : base(fface)
         {
             _restState = new RestState(fface);
@@ -64,9 +61,6 @@ namespace EasyFarm.States
         {
             Player.Stand(EliteApi);
             EliteApi.Navigator.Reset();
-
-            // Those are about an earlier target.
-            _handledChatId = ChatEntry.LatestId;
         }
 
         public override void Run()
@@ -83,7 +77,7 @@ namespace EasyFarm.States
         private void ShouldRecycleBattleStateCheck()
         {
             // A copy, because lines keep arriving; those are left for the next pass.
-            var entries = EliteApi.Chat.ChatEntries.Where(x => x.Id > _handledChatId).ToList();
+            var entries = EliteApi.Chat.ChatEntries.Where(x => x.Id > Memory.HandledChatId).ToList();
             if (entries.Count == 0) return;
 
             // Players may write the same words.
@@ -94,7 +88,7 @@ namespace EasyFarm.States
             }
 
             // Not earlier: a command that could not be sent is tried again.
-            _handledChatId = entries.Max(x => x.Id);
+            Memory.HandledChatId = entries.Max(x => x.Id);
         }
     }
 }

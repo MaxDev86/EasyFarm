@@ -18,6 +18,7 @@
 
 using System;
 using System.Collections.ObjectModel;
+using System.Threading;
 using EasyFarm.Classes;
 using EasyFarm.Parsing;
 using EasyFarm.States;
@@ -212,14 +213,57 @@ namespace EasyFarm.Tests.States
             }
 
             [Fact]
-            public void PlayersAndEarlierTargetsDoNotCountAsUnseen()
+            public void ATargetThatIsUnseenBeforeTheBattleStateIsEnteredIsHandled()
             {
                 FindBattleActions();
                 BattleState sut = CreateSut();
+
+                // Attacking comes first, and the state is entered once the player is engaged.
                 WriteChat("Unable to see the Mandragora.", 122, DateTime.Now);
                 sut.Enter();
                 MockEliteAPI.Windower.LastCommand = null;
+                sut.Run();
 
+                Assert.Equal(Constants.AttackOff, MockEliteAPI.Windower.LastCommand);
+            }
+
+            [Fact]
+            public void LinesFromBeforeTheTargetWasChosenDoNotCount()
+            {
+                FindBattleActions();
+                StateMemory memory = CreateStateMemory(false);
+                var setTarget = new SetTargetState(memory);
+                BattleState sut = new BattleState(memory);
+                WriteChat("Unable to see the Mandragora.", 122, DateTime.Now);
+
+                Thread.Sleep(TimeSpan.FromSeconds(Constants.UnitArrayCheckRate + 0.1));
+                setTarget.Check();
+                memory.Target = FindUnit();
+                sut.Run();
+
+                Assert.Null(MockEliteAPI.Windower.LastCommand);
+            }
+
+            [Fact]
+            public void LinesFromBeforeTheBotWasStartedDoNotCount()
+            {
+                FindBattleActions();
+                StateMemory memory = CreateStateMemory();
+                memory.Target = FindUnit();
+                BattleState sut = new BattleState(memory);
+                WriteChat("Unable to see the Mandragora.", 122, DateTime.Now);
+
+                new StartEngineState(memory).Check();
+                sut.Run();
+
+                Assert.Null(MockEliteAPI.Windower.LastCommand);
+            }
+
+            [Fact]
+            public void PlayersDoNotCountAsUnseen()
+            {
+                FindBattleActions();
+                BattleState sut = CreateSut();
                 WriteChat("(Someone) Unable to see it", 13, DateTime.Now);
                 sut.Run();
 

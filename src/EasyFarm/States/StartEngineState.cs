@@ -48,6 +48,9 @@ namespace EasyFarm.States
                 action.HandledChatId = ChatEntry.LatestId;
             }
 
+            // The target may be kept from before the pause.
+            Memory.HandledChatId = ChatEntry.LatestId;
+
             // The action filters skip these silently.
             foreach (var action in Config.BattleLists.Actions.Where(x => x.IsEnabled && !string.IsNullOrWhiteSpace(x.Name)))
             {

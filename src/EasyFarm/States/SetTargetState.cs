@@ -21,6 +21,7 @@ using System.Linq;
 using EasyFarm.Classes;
 using EasyFarm.UserSettings;
 using EasyFarm.ViewModels;
+using MemoryAPI.Chat;
 
 namespace EasyFarm.States
 {
@@ -48,6 +49,10 @@ namespace EasyFarm.States
                     .ThenByDescending(x => x.HasAggroed)
                     .ThenBy(x => x.Distance)
                     .ToList();
+
+                // Earlier lines are about another target. Later ones count even before the battle state is
+                // entered, because attacking the target may already cause them.
+                Memory.HandledChatId = ChatEntry.LatestId;
 
                 // Set our new target at the end so that we don't accidentaly cast on a new target.
                 Target = mobs.FirstOrDefault();

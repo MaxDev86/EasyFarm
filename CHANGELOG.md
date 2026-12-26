@@ -32,8 +32,8 @@ Existing `.eup` settings and `.ewl` routes still load.
 
 ### Fixed
 - Several EasyFarm windows can receive the chat of the same client.
-- "Unable to see" messages are noticed even while the bot is busy, are handled once, and are
-  ignored when another player writes them.
+- "Unable to see" messages are noticed even while the bot is busy or has only just attacked,
+  are handled once, and are ignored when another player writes them.
 - A movement key no longer stays held when Windower is too busy to accept its release. The
   release is sent again until it is accepted, before anything else is sent.
 - The Log tab shows times on the 24-hour clock.
