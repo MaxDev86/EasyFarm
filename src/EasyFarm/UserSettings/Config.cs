@@ -203,6 +203,11 @@ namespace EasyFarm.UserSettings
         public bool EnableTabTargeting = false;
 
         /// <summary>
+        /// Whether to turn off the game's auto-target feature, instead of only warning when it is on.
+        /// </summary>
+        public bool TurnOffAutoTarget = false;
+
+        /// <summary>
         /// Whether the player should avoid objects when becoming stuck.
         /// </summary>
         public bool IsObjectAvoidanceEnabled = false;

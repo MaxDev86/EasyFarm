@@ -51,6 +51,11 @@ namespace EasyFarm.Infrastructure
         /// </summary>
         protected static PathRecorder PathRecorder { get; set; }
 
+        /// <summary>
+        /// Looks after the game's auto-target feature for the attached character. Null without one.
+        /// </summary>
+        protected static AutoTargetCheck AutoTargetCheck { get; private set; }
+
         public static AbilityService AbilityService { get; set; } = new AbilityService(null);
 
         /// <summary>
@@ -80,6 +85,9 @@ namespace EasyFarm.Infrastructure
 
             FFACE = fface;
 
+            // Before connecting, which reports the status of the chat.
+            AutoTargetCheck = new AutoTargetCheck(FFACE);
+
             // Not earlier: closing a session of the same client would disconnect this one.
             FFACE.Connect();
 
@@ -98,6 +106,7 @@ namespace EasyFarm.Infrastructure
             if (_settingsOwner != null && _settingsOwner != name) ResetSettings();
             _settingsOwner = name;
             AutoLoadSettings();
+            AutoTargetCheck.Begin();
             AppServices.SendSessionChanged();
             return true;
         }
@@ -137,6 +146,8 @@ namespace EasyFarm.Infrastructure
             // Not earlier: a running bot still changes the settings.
             _profile?.Save(Config.Instance);
 
+            AutoTargetCheck?.Dispose();
+            AutoTargetCheck = null;
             (FFACE as IDisposable)?.Dispose();
             FFACE = null;
             PathRecorder = null;

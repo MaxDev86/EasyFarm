@@ -11,7 +11,7 @@
                   VerticalScrollBarVisibility="Auto">
         <StackPanel>
             <Expander Header="Battle Settings" Margin="0, 5">
-                <UniformGrid>
+                <UniformGrid Columns="2">
                     <CheckBox Content="Engage"
                       ToolTip="Sets whether the player should engage the target."
                       IsChecked="{Binding ShouldEngage}" 
@@ -27,6 +27,10 @@
                     <CheckBox Content="Home Point On Death"
                       ToolTip="Sets whether the player should return to homepoint on death."
                       IsChecked="{Binding HomePointOnDeath}"
+                      Margin="5, 5" />
+                    <CheckBox Content="Turn Off Auto-Target"
+                      ToolTip="Turns off the game's auto-target feature when a character is selected and when the bot is started. It is not turned on again. When unchecked, you are only warned when it is on."
+                      IsChecked="{Binding TurnOffAutoTarget}"
                       Margin="5, 5" />
                 </UniformGrid>
             </Expander>
