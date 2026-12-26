@@ -46,6 +46,9 @@ namespace EasyFarm.Classes
 
         private const int PollMilliseconds = 50;
 
+        /// <summary>How often a check is tried while the game takes no commands.</summary>
+        private const int MaximumAttempts = 5;
+
         private readonly IMemoryAPI _fface;
         private readonly CancellationTokenSource _cancellation = new CancellationTokenSource();
         private readonly object _lock = new object();
@@ -66,6 +69,9 @@ namespace EasyFarm.Classes
 
         /// <summary>How long to wait for the answer in the chat.</summary>
         public TimeSpan AnswerTimeout { get; set; } = TimeSpan.FromSeconds(10);
+
+        /// <summary>The pause before trying again when the game took no command.</summary>
+        public TimeSpan RetryInterval { get; set; } = TimeSpan.FromSeconds(2);
 
         /// <summary>Allows the first check. Call it once the settings of the character are loaded.</summary>
         public void Begin()
@@ -132,23 +138,20 @@ namespace EasyFarm.Classes
         {
             try
             {
-                if (isConnected)
+                for (var attempt = 1; !await TryRunAsync(isConnected, isTurnOffRequested); attempt++)
                 {
-                    await CheckAsync(isTurnOffRequested);
-                }
-                else if (isTurnOffRequested || Config.Instance.TurnOffAutoTarget)
-                {
-                    SendOff();
-                    Report(false);
+                    if (attempt == MaximumAttempts)
+                    {
+                        Logger.Log(new LogEntry(LoggingEventType.Warning, "Auto-target could not be checked; the game takes no commands"));
+                        return;
+                    }
+
+                    await Task.Delay(RetryInterval, _cancellation.Token);
                 }
             }
             catch (OperationCanceledException)
             {
                 // Another character was selected.
-            }
-            catch (GameStateUnavailableException ex)
-            {
-                Logger.Log(new LogEntry(LoggingEventType.Warning, "Auto-target could not be checked", ex));
             }
             finally
             {
@@ -159,6 +162,29 @@ namespace EasyFarm.Classes
                     // Not again without the chat, as that would never end.
                     if (isConnected || _chatStatus == ChatStatus.Connected) RunIfDue();
                 }
+            }
+        }
+
+        /// <returns>False when the game took no command, most often because another one was being sent.</returns>
+        private async Task<bool> TryRunAsync(bool isConnected, bool isTurnOffRequested)
+        {
+            try
+            {
+                if (isConnected)
+                {
+                    await CheckAsync(isTurnOffRequested);
+                }
+                else if (isTurnOffRequested || Config.Instance.TurnOffAutoTarget)
+                {
+                    SendOff();
+                    Report(false);
+                }
+
+                return true;
+            }
+            catch (GameStateUnavailableException)
+            {
+                return false;
             }
         }
 
