@@ -146,6 +146,9 @@ namespace EasyFarm.Classes
                     yield return Result.Fail("Recast period not reached");
             }
 
+            if (action.RetryAt > DateTime.Now)
+                yield return Result.Fail("Could not be cast a moment ago");
+
             // Do not cast trust magic with aggro.
             var isTrustMagic = action.AbilityType == AbilityType.Trust;
             var hasAggro = units.Any(x => x.HasAggroed);

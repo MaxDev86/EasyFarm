@@ -10,6 +10,7 @@ These are covered by automated tests only.
 - Close one of two EasyFarm windows that use the same character; the addon should stay loaded.
 - Record a route; switch characters, or clear or load a route, while recording.
 - Cast short and long spells, including interrupted ones.
+- Use a spell that cannot be cast as the first Battle action; the actions below it should still be used.
 
 ## Known gaps
 - Some instanced wave battlefields do not expose monsters the way other zones do, so no

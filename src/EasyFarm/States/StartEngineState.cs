@@ -43,6 +43,7 @@ namespace EasyFarm.States
             foreach (var action in Config.BattleLists.Actions)
             {
                 action.LastCast = DateTime.Now;
+                action.RetryAt = default(DateTime);
 
                 // Not triggered by what was written while the bot was paused.
                 action.HandledChatId = ChatEntry.LatestId;

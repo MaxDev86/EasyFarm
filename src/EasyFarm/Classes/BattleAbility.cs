@@ -259,6 +259,11 @@ namespace EasyFarm.Classes
         /// </summary>
         public DateTime LastCast { get; set; }
 
+        /// <summary>
+        ///     When a spell that could not be cast may be tried again; the default value once it was cast.
+        /// </summary>
+        internal DateTime RetryAt { get; set; }
+
         public string Name
         {
             get { return _name; }

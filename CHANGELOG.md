@@ -36,6 +36,12 @@ Existing `.eup` settings and `.ewl` routes still load.
   longer used and can be deleted.
 
 ### Fixed
+- A spell that cannot start, for example because it was not learned, no longer freezes the bot
+  when used as a buff or for healing, and no longer blocks the actions below it in battle. It is
+  tried again every 5 seconds, and the Log tab mentions it. The same goes for a buff or healing
+  spell that was interrupted three times in a row.
+- Job abilities used as buffs or for healing no longer take 3 seconds each, and count as used, so
+  their recast, maximum uses and chat trigger settings work.
 - Chat triggers match text with any Japanese character; before, characters such as 方, 会 and 口
   were cut out. Needs the current FFXI.Memory.
 - Several EasyFarm windows can receive the chat of the same client.
