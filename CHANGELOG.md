@@ -15,6 +15,10 @@ DLLs no longer work with the current game client.
 
 Existing `.eup` settings and `.ewl` routes still load.
 
+### Added
+- Actions can be dragged to change their order or to move them to another list, with all their
+  settings. Alt+Up and Alt+Down change the order too. Only trusts can be in the Trusts list.
+
 ### Changed
 - The repository uses the same layout as Cure Please and VanaScope: `src/` for the
   application, `tests/` for the tests.

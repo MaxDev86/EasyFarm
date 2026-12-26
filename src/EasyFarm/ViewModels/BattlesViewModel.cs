@@ -19,6 +19,7 @@ using System.Linq;
 using System.Windows.Input;
 using EasyFarm.Classes;
 using EasyFarm.Infrastructure;
+using EasyFarm.Parsing;
 using EasyFarm.UserSettings;
 using CommunityToolkit.Mvvm.Input;
 
@@ -82,7 +83,7 @@ namespace EasyFarm.ViewModels
         /// </summary>
         /// <param name="ability"></param>
         /// <returns></returns>
-        private BattleList FindListContainingAbility(BattleAbility ability)
+        public BattleList FindListContainingAbility(BattleAbility ability)
         {
             return Config.Instance.BattleLists
                 .FirstOrDefault(x => x.Actions.Contains(ability));
@@ -166,14 +167,73 @@ namespace EasyFarm.ViewModels
         /// </summary>
         public void KeepOne()
         {
-            if (SelectedList == null) return;
+            KeepOne(SelectedList);
+        }
 
-            // Ensure there is atleast one ability. 
-            if (!SelectedList.Actions.Any())
+        private static void KeepOne(BattleList list)
+        {
+            if (list != null && !list.Actions.Any()) list.Actions.Add(new BattleAbility());
+        }
+
+        /// <summary>
+        ///     Whether an action may be moved to a list. Trusts and other actions do not mix: the bot waits for
+        ///     everything in the trusts list to join the party before it fights.
+        /// </summary>
+        public bool CanMove(BattleAbility action, BattleList target)
+        {
+            var source = FindListContainingAbility(action);
+            if (source == null || !BattleLists.Contains(target)) return false;
+            if (source == target || IsBlank(action)) return true;
+            return target.Name == "Trusts" == (action.AbilityType == AbilityType.Trust);
+        }
+
+        /// <summary>
+        ///     Moves an action within its list or to another one.
+        /// </summary>
+        /// <param name="action"></param>
+        /// <param name="target"></param>
+        /// <param name="index">The action it goes in front of, or the number of actions to put it at the end.</param>
+        /// <returns>Whether the action was moved.</returns>
+        public bool MoveAction(BattleAbility action, BattleList target, int index)
+        {
+            if (!CanMove(action, target) || index < 0 || index > target.Actions.Count) return false;
+
+            var source = FindListContainingAbility(action);
+            var oldIndex = source.Actions.IndexOf(action);
+
+            if (source == target)
             {
-                var action = new BattleAbility();
-                SelectedList.Actions.Add(action);
+                // Those below move up when the action is taken out.
+                var newIndex = index > oldIndex ? index - 1 : index;
+                if (newIndex == oldIndex) return false;
+                source.Actions.Move(oldIndex, newIndex);
+                return true;
             }
+
+            var isPlaceholder = target.Actions.Count == 1 && IsBlank(target.Actions[0]);
+            source.Actions.RemoveAt(oldIndex);
+            target.Actions.Insert(index, action);
+            if (isPlaceholder) target.Actions.RemoveAt(index == 0 ? 1 : 0);
+            KeepOne(source);
+
+            AppServices.InformUser("{0}", DescribeMove(action, target));
+            return true;
+        }
+
+        private static string DescribeMove(BattleAbility action, BattleList target)
+        {
+            var name = IsBlank(action) ? "New Action" : action.Name;
+            if (target.Name == "Pull" && action.IsEnabled)
+                return $"{name} moved to Pull: the bot now pulls before it walks up to a monster.";
+            if ((target.Name == "Healing" || target.Name == "End") && action.IsUsedOnTarget)
+                return $"{name} moved to {target.Name}, which does not select a monster to use it on.";
+            return $"{name} moved to {target.Name}.";
+        }
+
+        /// <summary>An action that was added but not filled in yet.</summary>
+        private static bool IsBlank(BattleAbility action)
+        {
+            return string.IsNullOrWhiteSpace(action.Name) && string.IsNullOrWhiteSpace(action.Command);
         }
     }
 }
