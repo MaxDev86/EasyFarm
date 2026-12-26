@@ -71,6 +71,25 @@ namespace EasyFarm.Tests.States
             Assert.Single(_windower.Sent);
         }
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void NoMoreTrustsAreSummonedThanThePartyHasRoomFor(bool joinAtOnce)
+        {
+            MockConfig.TrustPartySize = 5;
+            _windower.DoTrustsJoin = joinAtOnce;
+            for (byte i = 1; i < 5; i++)
+            {
+                MockEliteAPI.PartyMember[i].UnitPresent = true;
+                MockEliteAPI.PartyMember[i].NpcType = NpcType.PC;
+                MockEliteAPI.PartyMember[i].Name = "Player" + i;
+            }
+
+            _sut.Run();
+
+            Assert.Single(_windower.Sent);
+        }
+
         [Fact]
         public void ATrustThatCannotBeUsedLeavesItsPlaceToTheNext()
         {

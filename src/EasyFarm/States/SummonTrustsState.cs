@@ -36,13 +36,14 @@ namespace EasyFarm.States
             return Config.BattleLists["Trusts"].UsableActions.Where(x => x.IsEnabled);
         }
 
-        private bool PartyHasSpace()
+        /// <param name="pending">How many summoned trusts have not joined yet, and still need a place.</param>
+        private bool PartyHasSpace(int pending = 0)
         {
             var slots = 0;
             for (var i = 1; i < 6; i++)
                 if (!EliteApi.PartyMember[(byte) i].UnitPresent)
                     slots++;
-            return slots > 0;
+            return slots > pending;
         }
 
         private IPartyMemberTools FindPartyMember(BattleAbility trust)
@@ -74,10 +75,10 @@ namespace EasyFarm.States
             return t != null;
         }
 
-        private bool TrustNeedsSummoning(BattleAbility trust)
+        private bool TrustNeedsSummoning(BattleAbility trust, int pending)
         {
             if (TrustInParty(trust) && TrustNeedsDismissal(trust)) ReleaseTrust(trust);
-            return !TrustInParty(trust) && PartyHasSpace();
+            return !TrustInParty(trust) && PartyHasSpace(pending);
         }
 
         private bool TrustNeedsDismissal(BattleAbility trust)
@@ -149,8 +150,9 @@ namespace EasyFarm.States
 
             foreach (var trust in FindTrusts())
             {
-                if (!TrustNeedsSummoning(trust) || !AbilityUtils.IsRecastable(EliteApi, trust)) continue;
-                if (MaxTrustsReached(Config.TrustPartySize - summoned.Count(x => !TrustInParty(x)))) continue;
+                var pending = summoned.Count(x => !TrustInParty(x));
+                if (!TrustNeedsSummoning(trust, pending) || !AbilityUtils.IsRecastable(EliteApi, trust)) continue;
+                if (MaxTrustsReached(Config.TrustPartySize - pending)) continue;
 
                 var usages = trust.Usages;
                 Executor.UseActions(new[] {trust});
