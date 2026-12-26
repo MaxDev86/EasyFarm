@@ -36,6 +36,8 @@ Existing `.eup` settings and `.ewl` routes still load.
   longer used and can be deleted.
 
 ### Fixed
+- Chat triggers match text with any Japanese character; before, characters such as 方, 会 and 口
+  were cut out. Needs the current FFXI.Memory.
 - Several EasyFarm windows can receive the chat of the same client.
 - "Unable to see" messages are noticed even while the bot is busy or has only just attacked,
   are handled once, and are ignored when another player writes them.

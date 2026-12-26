@@ -12,8 +12,6 @@ These are covered by automated tests only.
 - Cast short and long spells, including interrupted ones.
 
 ## Known gaps
-- Chat triggers with certain Japanese characters (such as 方, 会 and 口) do not match, because
-  FFXI.Memory takes part of those characters for control codes.
 - Some instanced wave battlefields do not expose monsters the way other zones do, so no
   targets are found there.
 
