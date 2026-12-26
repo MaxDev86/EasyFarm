@@ -7,8 +7,28 @@
              d:DesignHeight="200"
              d:DesignWidth="400">
     <Grid Margin="5">
-        <ListBox BorderBrush="Black" 
+        <ListBox x:Name="Lines"
+                 BorderBrush="Black" 
                  BorderThickness="1"
-                 ItemsSource="{Binding LoggedItems}"/>
+                 ItemsSource="{Binding LoggedItems}"
+                 SelectionMode="Extended">
+            <ListBox.CommandBindings>
+                <CommandBinding Command="ApplicationCommands.Copy"
+                                CanExecute="CanCopy"
+                                Executed="Copy" />
+                <!-- The list handles Ctrl+A itself, but not this command. -->
+                <CommandBinding Command="ApplicationCommands.SelectAll"
+                                Executed="SelectAll" />
+            </ListBox.CommandBindings>
+            <ListBox.ContextMenu>
+                <!-- The targets are set because the menu has its own focus. -->
+                <ContextMenu>
+                    <MenuItem Command="ApplicationCommands.Copy"
+                              CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                    <MenuItem Command="ApplicationCommands.SelectAll"
+                              CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                </ContextMenu>
+            </ListBox.ContextMenu>
+        </ListBox>
     </Grid>
 </UserControl>

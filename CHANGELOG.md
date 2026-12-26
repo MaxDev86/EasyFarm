@@ -29,6 +29,9 @@ Existing `.eup` settings and `.ewl` routes still load.
   window shows its state. The addon has to be copied to Windower again.
 - The addon unloads itself a few seconds after the last EasyFarm window using it was closed or
   switched to another character.
+- Lines in the Log tab can be selected and copied, with Ctrl+C or the right-click menu.
+- The Log tab's lines are also saved to `logs\log.txt` next to the program, and the logs of
+  the last 14 earlier starts are kept instead of 3.
 
 ### Fixed
 - Several EasyFarm windows can receive the chat of the same client.

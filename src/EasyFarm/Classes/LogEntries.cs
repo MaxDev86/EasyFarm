@@ -24,7 +24,7 @@ namespace EasyFarm.Classes
 {
     public class LogEntries
     {
-        public ObservableCollection<string> LoggedItems = new ObservableCollection<string>();
+        public ObservableCollection<LogLine> LoggedItems = new ObservableCollection<LogLine>();
         public Func<Dispatcher> DispatcherFactory { get; set; } = () => Application.Current?.Dispatcher;
 
         public void Write(string message)
@@ -66,7 +66,7 @@ namespace EasyFarm.Classes
 
         private void RecordLogItem(string message)
         {
-            LoggedItems.Add(message);
+            LoggedItems.Add(new LogLine(message));
 
             // Limit list to only 1000 items: prevent system out of memory exception.
             if (LoggedItems.Count > 1000)
