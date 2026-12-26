@@ -20,6 +20,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using EasyFarm.UserSettings;
+using MemoryAPI.Memory;
 using MemoryAPI.Navigation;
 
 namespace EasyFarm.Classes
@@ -42,6 +43,22 @@ namespace EasyFarm.Classes
     /// </summary>
     public class UnitFilters : IUnitFilters
     {
+        private readonly Func<long> _clock;
+        private IMemoryAPI _followedIn;
+        private string _followedName;
+        private IUnit _followedPlayer;
+        private long _followedUntil;
+
+        public UnitFilters() : this(() => Environment.TickCount64)
+        {
+        }
+
+        /// <param name="clock">The current time in milliseconds.</param>
+        public UnitFilters(Func<long> clock)
+        {
+            _clock = clock;
+        }
+
         #region MOBFilter
 
         /// <summary>
@@ -133,10 +150,26 @@ namespace EasyFarm.Classes
             if (mob.HasAggroed) return true;
 
             // Without the player there is nothing to stay near to; wait for them instead of wandering off.
-            var player = new UnitService(fface).GetUnitToFollow(config.FollowedPlayer);
+            var player = FindFollowedPlayer(fface, config.FollowedPlayer);
             if (player == null) return false;
 
             return Distance(mob, new Position { X = player.PosX, Z = player.PosZ }) <= config.WanderDistance;
+        }
+
+        /// <summary>
+        /// Searches all units only once for a whole round of monsters, also when the player is not there. The result
+        /// is kept no longer than the entities themselves are, and the unit still reports its current position.
+        /// </summary>
+        private IUnit FindFollowedPlayer(IMemoryAPI fface, string name)
+        {
+            var now = _clock();
+            if (now < _followedUntil && ReferenceEquals(fface, _followedIn) && name == _followedName) return _followedPlayer;
+
+            _followedPlayer = new UnitService(fface).GetUnitToFollow(name);
+            _followedIn = fface;
+            _followedName = name;
+            _followedUntil = now + EntityCache.LifetimeMilliseconds;
+            return _followedPlayer;
         }
 
         /// <summary>

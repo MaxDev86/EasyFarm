@@ -117,6 +117,36 @@ namespace EasyFarm.Tests.Classes
             Assert.Equal(expected, sut.MobFilter(api, mob, config));
         }
 
+        /// <summary>Searching all units again for every monster would be slow.</summary>
+        [Fact]
+        public void TheFollowedPlayerIsNotSearchedForAgainForEveryMonster()
+        {
+            var time = 1000L;
+            sut = new UnitFilters(() => time);
+            config.FollowedPlayer = "Somebody";
+            config.WanderDistance = 10;
+            Assert.False(sut.MobFilter(api, mob, config));
+
+            // Neither the missing player nor the one found later is searched for again right away.
+            var player = new MockNPC { Name = "Somebody", ServerID = 2, IsRendered = true, NPCType = NpcType.PC };
+            mockApi.NPC.AddOrUpdateEntity(5, player);
+            Assert.False(sut.MobFilter(api, mob, config));
+            time += 300;
+            Assert.True(sut.MobFilter(api, mob, config));
+
+            player.Name = "Another";
+            Assert.True(sut.MobFilter(api, mob, config));
+            player.PosX = 50; // The position is always the current one.
+            Assert.False(sut.MobFilter(api, mob, config));
+            player.PosX = 0;
+            time += 300;
+            Assert.False(sut.MobFilter(api, mob, config));
+
+            // Another name is searched for at once.
+            config.FollowedPlayer = "Another";
+            Assert.True(sut.MobFilter(api, mob, config));
+        }
+
         [Theory]
         [InlineData(false, false)]
         [InlineData(true, true)]
