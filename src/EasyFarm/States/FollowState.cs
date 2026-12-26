@@ -186,6 +186,12 @@ namespace EasyFarm.States
                 _missingSince = DateTime.Now;
             }
 
+            if (isTrailLeft && Memory.Trail.IsRunningOn)
+            {
+                Report("running on", name, $"{name} disappeared while running; running on after them");
+                return;
+            }
+
             if (DateTime.Now - _missingSince < MissingDelay) return;
             if (isTrailLeft)
             {
