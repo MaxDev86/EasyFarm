@@ -17,6 +17,7 @@
 // ///////////////////////////////////////////////////////////////////
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using EasyFarm.Classes;
@@ -131,6 +132,37 @@ namespace EasyFarm.Tests.Classes
             Assert.False(_game.IsOn);
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void TurningItOffDoesNotWaitForTheAnswerToAnEarlierQuestion(bool isOptionChecked)
+        {
+            _sut.AnswerTimeout = TimeSpan.FromSeconds(10);
+            _game.Answer = _ => null;
+            Connect();
+            AssertSent(Ask);
+
+            Config.Instance.TurnOffAutoTarget = isOptionChecked;
+            if (isOptionChecked) _sut.Request();
+            else _sut.TurnOff();
+
+            AssertSent(Ask, Off, Ask);
+            Assert.False(_game.IsOn);
+        }
+
+        [Fact]
+        public void ALateAnswerFromBeforeItWasTurnedOffDoesNotWarn()
+        {
+            Config.Instance.TurnOffAutoTarget = true;
+            var answers = new Queue<string>(new[] { "Auto-target: ON.", "Auto-target: OFF." });
+            _game.Answer = _ => answers.Dequeue();
+
+            Connect();
+
+            AssertSent(Off, Ask, Ask);
+            Assert.Equal(0, Warnings);
+        }
+
         [Fact]
         public void TheUserIsWarnedWhenItStaysOn()
         {
@@ -139,7 +171,7 @@ namespace EasyFarm.Tests.Classes
 
             Connect();
 
-            AssertSent(Off, Ask);
+            AssertSent(Off, Ask, Ask);
             Assert.Equal(1, Warnings);
         }
 
