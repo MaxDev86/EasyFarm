@@ -62,7 +62,11 @@ namespace EasyFarm.Tests.Classes
                 // Without a character name no profile is read or written.
                 Player = new MockPlayerTools { Name = null }
             };
-            _sut = new AutoTargetCheck(_memory) { AnswerTimeout = TimeSpan.FromMilliseconds(200) };
+            _sut = new AutoTargetCheck(_memory)
+            {
+                AnswerTimeout = TimeSpan.FromMilliseconds(200),
+                RetryInterval = TimeSpan.FromMilliseconds(20)
+            };
         }
 
         public void Dispose()
@@ -220,13 +224,39 @@ namespace EasyFarm.Tests.Classes
         }
 
         [Fact]
+        public void ACheckIsTriedAgainWhenTheGameIsBusy()
+        {
+            _game.Refusals = 2;
+
+            Connect();
+
+            AssertSent(Ask);
+            Assert.Equal(1, Warnings);
+        }
+
+        [Theory]
+        [InlineData(ChatStatus.Connected, new[] { Ask, Off, Ask })]
+        [InlineData(ChatStatus.NotConnected, new[] { Off })]
+        public void ARequestToTurnItOffIsNotLostWhenTheGameIsBusy(ChatStatus status, string[] expected)
+        {
+            _game.Refusals = 2;
+            _sut.OnChatStatusChanged(status);
+            _sut.TurnOff();
+
+            _sut.Begin();
+
+            AssertSent(expected);
+            Assert.False(_game.IsOn);
+        }
+
+        [Fact]
         public void AGameThatTakesNoCommandsDoesNotStopLaterChecks()
         {
-            _game.IsUnavailable = true;
+            _game.Refusals = int.MaxValue;
             Connect();
             AssertSent();
 
-            _game.IsUnavailable = false;
+            _game.Refusals = 0;
             _sut.Request();
 
             AssertSent(Ask);
@@ -373,7 +403,8 @@ namespace EasyFarm.Tests.Classes
 
             public bool IsOn { get; set; } = true;
 
-            public bool IsUnavailable { get; set; }
+            /// <summary>How many of the next commands are not taken.</summary>
+            public int Refusals { get; set; }
 
             public int Mode { get; set; } = SystemMode;
 
@@ -386,7 +417,12 @@ namespace EasyFarm.Tests.Classes
 
             public void SendString(string stringToSend)
             {
-                if (IsUnavailable) throw new GameStateUnavailableException("Test");
+                if (Refusals > 0)
+                {
+                    Refusals--;
+                    throw new GameStateUnavailableException("Test");
+                }
+
                 Sent.Enqueue(stringToSend);
                 if (stringToSend == Off) IsOn = false;
                 if (stringToSend != Ask) return;
