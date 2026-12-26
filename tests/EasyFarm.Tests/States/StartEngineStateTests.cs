@@ -54,6 +54,19 @@ namespace EasyFarm.Tests.States
             Assert.Contains(new LogViewModel().LoggedItems.ToList(), x => x.ToString().Contains("Skipping Not a trust: only trusts"));
         }
 
+        [Fact]
+        public void ATrustInAnotherListIsReported()
+        {
+            var action = FindAbility();
+            action.Name = "Misplaced trust";
+            action.AbilityType = EasyFarm.Parsing.AbilityType.Trust;
+            MockConfig.BattleLists["Pull"].Actions.Add(action);
+
+            new StartEngineState(CreateStateMemory()).Check();
+
+            Assert.Contains(new LogViewModel().LoggedItems.ToList(), x => x.ToString().Contains("Skipping Misplaced trust: trusts can only"));
+        }
+
         private void WriteChat()
         {
             MockEliteAPI.Chat.ChatEntries.Enqueue(new ChatEntry { Text = "test", Timestamp = DateTime.Now });

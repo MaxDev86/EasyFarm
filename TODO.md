@@ -26,11 +26,9 @@ These are covered by automated tests only.
   targets are found there.
 
 ## Next
-- Turn off trusts that are activated or filled in outside the Trusts list, skip them there while the
-  bot is running, and mention it in the Log tab. They are treated as buffs there: the bot does not
-  check whether they are already in the party.
-- Add the publish profiles (`src/EasyFarm/Properties/PublishProfiles/*.pubxml`) to the repository;
-  `.gitignore` excludes them.
+- Warn when the in-game auto-target feature is on: the character may then fight another monster than
+  the one the bot chose. `/autotarget` without arguments answers `Auto-target: ON` or
+  `Auto-target: OFF` in the chat, so it can be sent when the bot is started.
 
 ## Planned features
 - More farming modes (FoV, GoV, Dynamis)

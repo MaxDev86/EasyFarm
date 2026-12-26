@@ -111,7 +111,10 @@ namespace EasyFarm.Tests.ViewModels
         [InlineData("Trusts", AbilityType.Unknown, false)]
         [InlineData("Trusts", AbilityType.Trust, true)]
         [InlineData("Battle", AbilityType.Magic, true)]
-        public void OnlyTrustsCanBeActivatedInTheTrusts(string list, AbilityType type, bool isAllowed)
+        [InlineData("Battle", AbilityType.Unknown, true)]
+        [InlineData("Battle", AbilityType.Trust, false)]
+        [InlineData("Pull", AbilityType.Trust, false)]
+        public void TrustsCanOnlyBeActivatedInTheTrusts(string list, AbilityType type, bool isAllowed)
         {
             var action = Add(list);
             action.Name = "D";
@@ -123,11 +126,13 @@ namespace EasyFarm.Tests.ViewModels
         }
 
         [Theory]
-        [InlineData(AbilityType.Magic, false)]
-        [InlineData(AbilityType.Trust, true)]
-        public void AnActiveActionIsTurnedOffWhenItIsFilledInWithSomethingElse(AbilityType type, bool isAllowed)
+        [InlineData("Trusts", AbilityType.Magic, false)]
+        [InlineData("Trusts", AbilityType.Trust, true)]
+        [InlineData("Pull", AbilityType.Magic, true)]
+        [InlineData("Pull", AbilityType.Trust, false)]
+        public void AnActiveActionIsTurnedOffWhenItIsFilledInWithSomethingElse(string list, AbilityType type, bool isAllowed)
         {
-            var action = Add("Trusts");
+            var action = Add(list);
             action.IsEnabled = true;
             Assert.True(action.IsEnabled);
 

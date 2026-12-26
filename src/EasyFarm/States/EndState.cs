@@ -58,7 +58,7 @@ namespace EasyFarm.States
         public override void Run()
         {
             // Execute moves.
-            var usable = Config.BattleLists["End"].CurrentActions
+            var usable = Config.BattleLists["End"].UsableActions
                 .Where(x => ActionFilters.BuffingFilter(EliteApi, x));
 
             Executor.UseBuffingActions(usable);

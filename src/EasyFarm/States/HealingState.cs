@@ -33,7 +33,7 @@ namespace EasyFarm.States
         {
             if (new RestState(Memory).Check()) return false;
 
-            return Config.BattleLists["Healing"].CurrentActions
+            return Config.BattleLists["Healing"].UsableActions
                 .Any(x => ActionFilters.BuffingFilter(EliteApi, x));
         }
 
@@ -50,7 +50,7 @@ namespace EasyFarm.States
         public override void Run()
         {
             // Get the list of healing abilities that can be used.
-            var healingMoves = Config.BattleLists["Healing"].CurrentActions
+            var healingMoves = Config.BattleLists["Healing"].UsableActions
                 .Where(x => ActionFilters.BuffingFilter(EliteApi, x))
                 .ToList();
 

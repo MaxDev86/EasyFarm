@@ -122,6 +122,30 @@ namespace EasyFarm.Tests.States
         }
 
         [Fact]
+        public void ATrustInAnotherListIsIgnored()
+        {
+            // Already active when it is added, as in an existing profile.
+            var trust = FindAbility();
+            trust.AbilityType = AbilityType.Trust;
+            trust.Name = "Trust";
+            trust.Command = "/magic Trust <me>";
+            foreach (var list in MockConfig.BattleLists.Where(x => x.Name != "Trusts")) list.Actions.Add(trust);
+            Assert.True(ActionFilters.TargetedFilter(_memory.EliteApi, trust, _target));
+
+            new StartState(_memory).Run();
+            new BattleState(_memory).Run();
+            Assert.False(new PullState(_memory).Check());
+            new PullState(_memory).Run();
+            Assert.False(new HealingState(_memory).Check());
+            new HealingState(_memory).Run();
+            new EndState(_memory).Run();
+            MockEliteAPI.Player.Status = Status.Fighting;
+            new WeaponskillState(_memory).Run();
+
+            Assert.Empty(_game.Entries);
+        }
+
+        [Fact]
         public void AnActionLimitedToOneUseIsUsedOnce()
         {
             AddAction("Provoke", "<t>").UsageLimit = 1;
