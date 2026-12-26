@@ -110,7 +110,8 @@ namespace EasyFarm.States
         }
 
         /// <summary>
-        ///     Stop the bot and everything else that uses the game.
+        ///     Stop the bot and then everything else that uses the game. When the bot does not end in time, the path
+        ///     of the followed player is still recorded, because the session stays in use until a later call succeeds.
         /// </summary>
         /// <returns>True when nothing uses the game any more, false when a thread is still ending.</returns>
         public bool Close()

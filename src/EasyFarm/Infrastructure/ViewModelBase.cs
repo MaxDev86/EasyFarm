@@ -141,7 +141,7 @@ namespace EasyFarm.Infrastructure
             {
                 Logger.Log(new LogEntry(LoggingEventType.Warning, "The bot or the route recorder did not stop in time; the session stays attached"));
 
-                // Recording has been stopped.
+                // Recording a route has been stopped.
                 AppServices.SendSessionChanged();
                 return false;
             }

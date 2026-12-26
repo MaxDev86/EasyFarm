@@ -62,7 +62,8 @@ namespace EasyFarm.Tests.Infrastructure
 
             try
             {
-                var first = new RecordingMemory("first", calls);
+                var player = new CountingPlayer();
+                var first = new RecordingMemory("first", calls) { Player = player };
                 var second = new RecordingMemory("second", calls);
                 Assert.True(ViewModelBase.SetSession(first));
                 var machine = new FiniteStateMachine(first, new[] { state }) { StopTimeout = TimeSpan.FromMilliseconds(600) };
@@ -78,8 +79,15 @@ namespace EasyFarm.Tests.Infrastructure
                 Assert.False(Session.Engine.Start());
                 Assert.Equal(new[] { "first connects" }, calls);
 
+                // The session is still in use, so the followed player's path is still recorded.
+                var readings = player.Readings;
+                Assert.True(SpinWait.SpinUntil(() => player.Readings > readings + 2, 5000));
+
                 state.Release();
                 Assert.True(ViewModelBase.SetSession(second));
+                readings = player.Readings;
+                Thread.Sleep(300);
+                Assert.Equal(readings, player.Readings);
                 Assert.Same(second, ViewModelBase.FFACE);
                 Assert.NotSame(engine, Session.Engine);
                 Assert.Equal(new[] { "first connects", "first closes", "second connects" }, calls);
