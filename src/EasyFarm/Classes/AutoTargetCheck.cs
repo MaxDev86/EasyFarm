@@ -195,11 +195,24 @@ namespace EasyFarm.Classes
             if (isToBeTurnedOff) SendOff();
 
             var isOn = await AskAsync();
+
+            // Perhaps a late answer to a question from before it was turned off.
+            if (isOn == true && isToBeTurnedOff) isOn = await AskAsync();
+
+            // The next check follows at once.
+            if (isOn == null && IsTurnOffWaiting()) return;
+
             if (isOn != null || isToBeTurnedOff) Report(isOn == true);
         }
 
+        /// <summary>Whether it is to be turned off by a check that waits for this one to end.</summary>
+        private bool IsTurnOffWaiting()
+        {
+            lock (_lock) return _isDue && (_isTurnOffRequested || Config.Instance.TurnOffAutoTarget);
+        }
+
         /// <summary>Asks the game, which answers in its chat.</summary>
-        /// <returns>Null when there was no answer.</returns>
+        /// <returns>Null when there was no answer, or no time to wait for it.</returns>
         private async Task<bool?> AskAsync()
         {
             var lastIdBefore = ChatEntry.LatestId;
@@ -209,7 +222,7 @@ namespace EasyFarm.Classes
             while (true)
             {
                 var isOn = ReadAnswer(lastIdBefore);
-                if (isOn != null || sinceQuestion.Elapsed >= AnswerTimeout) return isOn;
+                if (isOn != null || sinceQuestion.Elapsed >= AnswerTimeout || IsTurnOffWaiting()) return isOn;
                 await Task.Delay(PollMilliseconds, _cancellation.Token);
             }
         }
