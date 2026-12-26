@@ -138,6 +138,50 @@ namespace EasyFarm.Tests.ViewModels
         }
 
         [Fact]
+        public void AnEmptyActionIsTurnedOffWhenAnotherTypeIsChosen()
+        {
+            var action = Add("Trusts");
+            action.IsEnabled = true;
+
+            action.AbilityType = AbilityType.Magic;
+            Assert.False(action.IsEnabled);
+
+            action.IsEnabled = true;
+            Assert.False(action.IsEnabled);
+        }
+
+        [Theory]
+        [InlineData(AbilityType.Unknown)]
+        [InlineData(AbilityType.Trust)]
+        public void AnActiveTrustStaysOnWhileItIsFilledIn(AbilityType chosenBefore)
+        {
+            var action = Add("Trusts");
+            action.IsEnabled = true;
+            action.AbilityType = chosenBefore;
+
+            // First typed, then set in the order of Auto-Fill.
+            action.Name = "D";
+            Assert.True(action.IsEnabled);
+            action.Command = "/magic D <me>";
+            Assert.True(action.IsEnabled);
+            action.AbilityType = AbilityType.Trust;
+            action.Name = "D";
+            Assert.True(action.IsEnabled);
+        }
+
+        [Theory]
+        [InlineData(AbilityType.Unknown, true)]
+        [InlineData(AbilityType.Trust, true)]
+        [InlineData(AbilityType.Magic, false)]
+        public void AnEmptyActionCanBeMovedToTheTrustsUnlessAnotherTypeWasChosen(AbilityType type, bool isAllowed)
+        {
+            var action = Add("Battle");
+            action.AbilityType = type;
+
+            Assert.Equal(isAllowed, _sut.CanMove(action, _sut.BattleLists["Trusts"]));
+        }
+
+        [Fact]
         public void AnActionMovedOutOfTheTrustsCanBeActivated()
         {
             Fill("Trusts", "D");

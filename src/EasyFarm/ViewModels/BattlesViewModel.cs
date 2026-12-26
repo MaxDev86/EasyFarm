@@ -222,7 +222,7 @@ namespace EasyFarm.ViewModels
 
         private static string DescribeMove(BattleAbility action, BattleList target)
         {
-            var name = action.IsBlank ? "New Action" : action.Name;
+            var name = action.DisplayName;
             if (target.Name == "Pull" && action.IsEnabled && action.IsUsedOnTarget)
                 return $"{name} moved to Pull: the bot now pulls before it walks up to a monster.";
             if ((target.Name == "Healing" || target.Name == "End") && action.IsUsedOnTarget)

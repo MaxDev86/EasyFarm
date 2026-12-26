@@ -119,7 +119,7 @@ namespace EasyFarm.Classes
             if (!action.IsEnabled || action.IsBlank || IsUsable(action) || !Actions.Contains(action)) return;
 
             action.IsEnabled = false;
-            AppServices.InformUser("{0} was turned off: only trusts can be used in the Trusts list. Auto-Fill it if it is one.", action.Name);
+            AppServices.InformUser("{0} was turned off: only trusts can be used in the Trusts list. Auto-Fill it if it is one.", action.DisplayName);
         }
     }
 }
