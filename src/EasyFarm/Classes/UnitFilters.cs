@@ -19,7 +19,6 @@ using MemoryAPI;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
 using EasyFarm.UserSettings;
 using MemoryAPI.Navigation;
 
@@ -89,14 +88,13 @@ namespace EasyFarm.Classes
 
             // Performs a case insensitve match on the mob's name. If any part of the mob's name is
             // in the ignored list, we will not attack it.
-            if (MatchAny(mob.Name, config.IgnoredMobs,
-                RegexOptions.IgnoreCase)) return false;
+            if (MatchAny(mob.Name, config.IgnoredMobs)) return false;
 
             // Kill aggro if aggro's checked regardless of target's list but follows the ignored list.
             if (mob.HasAggroed && config.AggroFilter) return true;
 
             // There is a target's list but the mob is not on it.
-            if (!MatchAny(mob.Name, config.TargetedMobs, RegexOptions.IgnoreCase) &&
+            if (!MatchAny(mob.Name, config.TargetedMobs) &&
                 config.TargetedMobs.Any())
                 return false;
 
@@ -136,13 +134,10 @@ namespace EasyFarm.Classes
         /// </summary>
         /// <param name="input"></param>
         /// <param name="patterns"></param>
-        /// <param name="options"></param>
         /// <returns></returns>
-        private bool MatchAny(string input, IList<string> patterns, RegexOptions options)
+        private bool MatchAny(string input, IList<string> patterns)
         {
-            return patterns
-                .Select(pattern => new Regex(pattern, options))
-                .Any(matcher => matcher.IsMatch(input));
+            return patterns.Any(pattern => TextPattern.IsMatch(input, pattern));
         }
 
         #endregion MOBFilter

@@ -119,6 +119,8 @@ namespace EasyFarm.Classes
                 if (IsGone(target)) return;
 
                 MoveIntoActionRange(target, action);
+                if (IsGone(target)) return;
+
                 _fface.Navigator.FaceHeading(target.Position);
                 Player.SetTarget(_fface, target);
 

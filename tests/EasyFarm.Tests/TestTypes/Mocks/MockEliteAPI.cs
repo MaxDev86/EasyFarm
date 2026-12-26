@@ -103,18 +103,28 @@ namespace EasyFarm.Tests.TestTypes.Mocks
         public double DistanceTolerance { get; set; }
         public bool IsRunning { get; set; }
 
+        /// <summary>What was walked to: positions and ids.</summary>
+        public List<object> Destinations { get; } = new List<object>();
+
+        /// <summary>Happens while the character walks to a unit.</summary>
+        public System.Action OnGotoNPC { get; set; }
+
+        public int TurnCount { get; private set; }
+
         public void FaceHeading(Position position)
         {
+            TurnCount++;
         }
 
         public void GotoWaypoint(Position position, bool useObjectAvoidance, bool keepRunning)
         {
-            throw new System.NotImplementedException();
+            Destinations.Add(position);
         }
 
         public void GotoNPC(int ID, bool useObjectAvoidance)
         {
-            throw new System.NotImplementedException();
+            Destinations.Add(ID);
+            OnGotoNPC?.Invoke();
         }
 
         public void Reset()

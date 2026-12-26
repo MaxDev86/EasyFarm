@@ -33,7 +33,7 @@ namespace EasyFarm.States
     {
         /// <summary>
         /// How many passes in a row may fail before the machine gives up. A single failure is
-        /// normal: the user can edit a list in the UI while a state is reading it.
+        /// normal: the user can edit a list in the UI, or a unit can disappear, while a state is using it.
         /// </summary>
         private const int MaxConsecutiveFailures = 10;
 
@@ -259,7 +259,8 @@ namespace EasyFarm.States
                     // Zoning or logging in: stand still until the game is readable again.
                     _fface.Navigator.Reset();
                 }
-                catch (InvalidOperationException ex) when (++failures < MaxConsecutiveFailures)
+                catch (Exception ex) when (!(ex is OperationCanceledException || ex is ThreadInterruptedException) &&
+                                           ++failures < MaxConsecutiveFailures)
                 {
                     _fface.Navigator.Reset();
                     Logger.Log(new LogEntry(LoggingEventType.Warning, "FSM pass failed; retrying", ex));
@@ -274,11 +275,9 @@ namespace EasyFarm.States
 
         private void RunStates(CancellationToken token)
         {
-            // Sort the List, States may have updated Priorities.
-            _states.Sort();
-
-            // Find a State that says it needs to run.
-            foreach (var mc in _states.Where(x => x.Enabled).ToList())
+            // States may have updated their priorities. Those with the same one keep the order they were added in,
+            // which List.Sort does not guarantee.
+            foreach (var mc in _states.Where(x => x.Enabled).OrderByDescending(x => x.Priority).ToList())
             {
                 token.ThrowIfCancellationRequested();
 

@@ -132,31 +132,34 @@ namespace MemoryAPI.Memory
 
             public void GotoNPC(int id, bool useObjectAvoidance)
             {
-                MoveForwardTowardsPosition(() => GetEntityPosition(id), useObjectAvoidance);
-                KeepOneYalmBack(GetEntityPosition(id));
-                FaceHeading(GetEntityPosition(id));
+                var entity = new TrackedEntity(_entities, id);
+                MoveForwardTowardsPosition(entity.FindPosition, useObjectAvoidance);
+
+                var position = entity.FindPosition();
+                if (position != null)
+                {
+                    KeepOneYalmBack(position);
+                    FaceHeading(entity.FindPosition() ?? position);
+                }
+
                 Reset();
             }
 
-            private Position GetEntityPosition(int id)
-            {
-                var entity = _entities.Get(id);
-                var position = Helpers.ToPosition(entity.X, entity.Y, entity.Z, entity.H);
-                return position;
-            }            
-
+            /// <param name="targetPosition">Asked again and again while moving. Null: there is nothing to walk to any more.</param>
+            /// <param name="useObjectAvoidance"></param>
             private void MoveForwardTowardsPosition(
                 Func<Position> targetPosition,
                 bool useObjectAvoidance)
             {
-                if (!(DistanceTo(targetPosition()) > DistanceTolerance)) return;
-
                 DateTime duration = DateTime.Now.AddSeconds(5);
 
-                while (DistanceTo(targetPosition()) > DistanceTolerance && DateTime.Now < duration)
+                while (DateTime.Now < duration)
                 {
+                    var position = targetPosition();
+                    if (position == null || !(DistanceTo(position) > DistanceTolerance)) return;
+
                     EnsureFirstPersonView();
-                    FaceHeading(targetPosition());
+                    FaceHeading(position);
                     _input.KeyDown(Keys.NUMPAD8);
                     if (useObjectAvoidance) AvoidObstacles();
                     Thread.Sleep(100);

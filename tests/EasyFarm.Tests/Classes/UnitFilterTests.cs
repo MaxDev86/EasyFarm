@@ -123,6 +123,18 @@ namespace EasyFarm.Tests.Classes
         }
 
         [Fact]
+        public void InvalidPatternsDoNotFail()
+        {
+            mob.Name = "Mandragora";
+            config.UnclaimedFilter = true;
+            config.IgnoredMobs.Add("Goblin (");
+            Assert.True(sut.MobFilter(api, mob, config));
+
+            config.TargetedMobs.Add("Bee [");
+            Assert.False(sut.MobFilter(api, mob, config));
+        }
+
+        [Fact]
         public void Filter_AggroFilter()
         {
             MakeMobInvalid();

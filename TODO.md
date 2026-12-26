@@ -4,6 +4,9 @@ Planned work. Finished items move to [CHANGELOG.md](CHANGELOG.md).
 
 ## Check in the live game
 These are covered by automated tests only.
+- Set Trust Party Size lower than the number of trusts in the list; only that many should be summoned.
+- Follow a player who zones or logs out while the character is running after them; the character should
+  stop instead of running on in another direction.
 - Close one of two EasyFarm windows that use the same character; the addon should stay loaded.
 - Record a route; switch characters, or clear or load a route, while recording.
 - Use an offensive Start action, with another monster selected in the game; it should be used on the
@@ -16,6 +19,16 @@ These are covered by automated tests only.
 ## Known gaps
 - Some instanced wave battlefields do not expose monsters the way other zones do, so no
   targets are found there.
+
+## Planned improvements
+- Build and test pull requests on GitHub, and record which FFXI.Memory version a release was built with.
+- Heal before battle actions instead of after them.
+- React to aggro, low health and death while walking; a walk can block everything else for 5 seconds.
+- Keep the character profiles next to the program instead of in the folder it was started from, and still
+  find existing ones. Save settings when they change, not only on closing.
+- Do not report cancelled Save and Load dialogs as failures.
+- Do not reverse a straight route's own waypoints when walking back; the Routes tab, saving and recording then
+  use the wrong order.
 
 ## Planned features
 - More farming modes (FoV, GoV, Dynamis)
