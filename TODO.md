@@ -32,3 +32,5 @@ These are covered by automated tests only.
 - More farming modes (FoV, GoV, Dynamis)
 - Detection avoidance
 - Inventory control
+- Read the in-game auto-target setting from memory instead of asking with `/autotarget`, once FFXI.Memory
+  provides it. The warning would then need no addon and work in every client language.
