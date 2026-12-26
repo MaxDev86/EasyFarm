@@ -91,7 +91,6 @@ namespace EasyFarm.States
             AddState(new HealingState(stateMemory) {Priority = 2});
             AddState(new EndState(stateMemory) {Priority = 3});
             AddState(new StartEngineState(stateMemory) {Priority = Constants.MaxPriority});
-            AddState(new AutoTargetState(stateMemory) {Priority = 7});
 
             _states.ForEach(x => x.Enabled = true);
         }
@@ -126,8 +125,6 @@ namespace EasyFarm.States
         {
             var startEngineState = _states.FirstOrDefault(x => x.GetType() == typeof(StartEngineState));
             if (startEngineState != null) startEngineState.Enabled = true;
-
-            foreach (var state in _states.OfType<AutoTargetState>()) state.Restart();
         }
 
         /// <summary>

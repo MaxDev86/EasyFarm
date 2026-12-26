@@ -30,6 +30,11 @@ namespace EasyFarm.UserSettings
         public const string AutoTarget = "/autotarget";
 
         /// <summary>
+        /// Command for turning off the game's auto-target feature
+        /// </summary>
+        public const string AutoTargetOff = "/autotarget off";
+
+        /// <summary>
         /// Command for engaging
         /// </summary>
         public const string AttackTarget = "/attack <t>";

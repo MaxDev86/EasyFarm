@@ -137,6 +137,8 @@ namespace EasyFarm.ViewModels
 
         private void ShowChatStatus(ChatStatus status)
         {
+            AutoTargetCheck?.OnChatStatusChanged(status);
+
             switch (status)
             {
                 case ChatStatus.Connecting:
@@ -220,6 +222,9 @@ namespace EasyFarm.ViewModels
             LogViewModel.Write("Bot now running");
             AppServices.InformUser("Program running.");
             StartPauseHeader = "P_ause";
+
+            // It may have been turned on since the character was selected.
+            AutoTargetCheck?.Request();
         }
 
         private void StopEngine()
