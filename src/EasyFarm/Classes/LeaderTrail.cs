@@ -74,13 +74,10 @@ namespace EasyFarm.Classes
         {
             var name = _findName()?.Trim();
             var zone = _fface.Player.Zone;
-            if (name != _name || zone != _zone)
+            if (ForgetOtherPath(name, zone))
             {
-                _name = name;
-                _zone = zone;
                 _leader = null;
                 _searchedAt = long.MinValue / 2;
-                Clear();
             }
 
             var leader = FindLeader(name);
@@ -91,7 +88,7 @@ namespace EasyFarm.Classes
             if (position.X == 0 && position.Y == 0 && position.Z == 0) return;
 
             _seenAt = _clock();
-            Add(position);
+            Add(position, name, zone);
         }
 
         /// <summary>
@@ -143,12 +140,17 @@ namespace EasyFarm.Classes
 
         /// <summary>
         /// The point to walk to next, or null when the character is at the end. Points that were reached are dropped,
-        /// and so are detours that lead back to where the character already is.
+        /// and so are detours that lead back to where the character already is. The path of another player, or one in
+        /// another zone, is never walked, even if nothing was recorded since the change.
         /// </summary>
         public Position GetNextPosition(Position player)
         {
+            var name = _findName()?.Trim();
+            var zone = _fface.Player.Zone;
             lock (_lock)
             {
+                ForgetOtherPath(name, zone);
+
                 var reached = _points.FindLastIndex(x => IsReached(player, x));
                 _points.RemoveRange(0, reached + 1);
 
@@ -195,10 +197,28 @@ namespace EasyFarm.Classes
             }
         }
 
-        private void Add(Position position)
+        /// <summary>Forgets the path unless it is the one of this player in this zone.</summary>
+        /// <returns>Whether the player or the zone has changed.</returns>
+        private bool ForgetOtherPath(string name, Zone zone)
         {
             lock (_lock)
             {
+                if (name == _name && zone == _zone) return false;
+
+                _name = name;
+                _zone = zone;
+                _points.Clear();
+                return true;
+            }
+        }
+
+        private void Add(Position position, string name, Zone zone)
+        {
+            lock (_lock)
+            {
+                // Changed while the position was being read.
+                if (name != _name || zone != _zone) return;
+
                 if (_points.Count > 0)
                 {
                     if (Distance3D(position, _points[_points.Count - 1]) > JumpDistance) _points.Clear();

@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using EasyFarm.Classes;
 using EasyFarm.Tests.TestTypes.Mocks;
@@ -20,11 +21,16 @@ namespace EasyFarm.Tests.Classes
         private readonly LeaderTrail _sut;
         private string _name = "somebody ";
         private long _time;
+        private Action _onClock;
 
         public LeaderTrailTests()
         {
             _client.NPC.AddOrUpdateEntity(Slot, _leader);
-            _sut = new LeaderTrail(_client.AsMemoryApi(), () => _name, () => _time);
+            _sut = new LeaderTrail(_client.AsMemoryApi(), () => _name, () =>
+            {
+                _onClock?.Invoke();
+                return _time;
+            });
         }
 
         [Fact]
@@ -127,6 +133,36 @@ namespace EasyFarm.Tests.Classes
             Record(reason == "teleport" ? (30, 0) : (9, 0));
 
             Assert.Equal(expected, _sut.Count);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void AnOldPathIsNotWalkedBeforeTheNextReading(bool isZoneChanged)
+        {
+            Record((5, 0), (7, 0));
+
+            if (isZoneChanged) _client.Player.Zone = (Zone)5;
+            else _name = "Another";
+
+            Assert.Null(Next(0, 0));
+        }
+
+        [Fact]
+        public void AReadingDuringAChangeIsNotAdded()
+        {
+            Record((5, 0), (7, 0));
+            _onClock = () =>
+            {
+                _onClock = null;
+                _name = "Another";
+                Assert.Null(Next(0, 0));
+            };
+
+            Record((9, 0));
+
+            Assert.Null(_onClock);
+            Assert.Equal(0, _sut.Count);
         }
 
         [Fact]
