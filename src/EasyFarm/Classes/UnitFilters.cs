@@ -125,11 +125,12 @@ namespace EasyFarm.Classes
 
         /// <summary>
         /// Whether fighting the monster keeps the character near the followed player. One that already fights the
-        /// character always passes: it would come after the character anyway.
+        /// character always passes: it would come after the character anyway. A claim alone is not enough, because
+        /// the monster may be idle.
         /// </summary>
         private bool IsNearFollowedPlayer(IMemoryAPI fface, IUnit mob, IConfig config)
         {
-            if (mob.HasAggroed || mob.MyClaim) return true;
+            if (mob.HasAggroed) return true;
 
             // Without the player there is nothing to stay near to; wait for them instead of wandering off.
             var player = new UnitService(fface).GetUnitToFollow(config.FollowedPlayer);

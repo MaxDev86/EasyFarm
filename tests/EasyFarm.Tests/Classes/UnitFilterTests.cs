@@ -101,7 +101,7 @@ namespace EasyFarm.Tests.Classes
         [InlineData(5, false, false, true)]
         [InlineData(15, false, false, false)]
         [InlineData(15, true, false, true)] // Fights the character already.
-        [InlineData(15, false, true, true)]
+        [InlineData(15, false, true, false)] // Claimed, but idle.
         public void OnlyMonstersNearTheFollowedPlayerAreAttacked(float distance, bool hasAggroed, bool isMine, bool expected)
         {
             config.FollowedPlayer = "somebody";
