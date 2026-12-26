@@ -67,6 +67,18 @@ namespace EasyFarm.Tests.Memory
         }
 
         [Fact]
+        public void JapaneseCharactersThatContainControlLikeBytesAreKept()
+        {
+            const string text = "この方が会う口です";
+            var bytes = Encoding.ASCII.GetBytes($"EF2|{_sut.Token}|C|0|")
+                .Concat(CodePagesEncodingProvider.Instance.GetEncoding(932).GetBytes(text)).ToArray();
+            _addon.Send(bytes, bytes.Length, new IPEndPoint(IPAddress.Loopback, _sut.Port));
+
+            Assert.True(SpinWait.SpinUntil(() => !_sut.ChatEntries.IsEmpty, 5000));
+            Assert.Equal(text, _sut.ChatEntries.Single().Text);
+        }
+
+        [Fact]
         public void OnlyTheNewestLinesAreKept()
         {
             for (var i = 0; i < 600; i++)
