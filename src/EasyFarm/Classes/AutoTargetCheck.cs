@@ -35,8 +35,8 @@ namespace EasyFarm.Classes
     ///     which may be another one than the bot's.
     /// </summary>
     /// <remarks>
-    ///     The game only tells in its chat, so the addon has to be connected. Without it, the feature is turned
-    ///     off without asking when the user wants that, and nothing is done otherwise.
+    ///     The game only tells in its chat, so asking has to wait until the addon is connected. Turning the
+    ///     feature off does not wait for that. It is then checked later, if the addon does connect.
     /// </remarks>
     public sealed class AutoTargetCheck : IDisposable
     {
@@ -56,8 +56,14 @@ namespace EasyFarm.Classes
         private bool _hasBegun;
         private bool _isRunning;
 
-        /// <summary>Whether a check is still due, and has to wait for the chat or for the one that is running.</summary>
+        /// <summary>Whether the game is still to be asked.</summary>
         private bool _isDue = true;
+
+        /// <summary>Whether there was a request since the last run began. The first one is the selection.</summary>
+        private bool _isRequested = true;
+
+        /// <summary>Whether it was turned off without the chat since the last request.</summary>
+        private bool _isSentUnasked;
 
         /// <summary>Whether the user asked to turn it off, whatever the settings say.</summary>
         private bool _isTurnOffRequested;
@@ -83,12 +89,16 @@ namespace EasyFarm.Classes
             }
         }
 
-        /// <summary>Checks as soon as the chat is connected, or known not to be. Does not wait.</summary>
+        /// <summary>
+        ///     Turns the feature off if the user wants that, and checks as soon as the chat is connected. Does not wait.
+        /// </summary>
         public void Request()
         {
             lock (_lock)
             {
                 _isDue = true;
+                _isRequested = true;
+                _isSentUnasked = false;
                 RunIfDue();
             }
         }
@@ -123,11 +133,12 @@ namespace EasyFarm.Classes
             if (!_isDue || !_hasBegun || _isRunning || _cancellation.IsCancellationRequested) return;
 
             var isConnected = _chatStatus == ChatStatus.Connected;
-            var isUnavailable = _chatStatus == ChatStatus.NotConnected || _chatStatus == ChatStatus.Outdated;
-            if (!isConnected && !isUnavailable) return;
+            var isToBeTurnedOff = _isTurnOffRequested || Config.Instance.TurnOffAutoTarget;
 
-            // Still due without the chat, which may be connected later.
+            // Without the chat only once for each request, and still due afterwards.
+            if (!isConnected && !(_isRequested && isToBeTurnedOff)) return;
             if (isConnected) _isDue = false;
+            _isRequested = false;
             _isRunning = true;
             var isTurnOffRequested = _isTurnOffRequested;
             _isTurnOffRequested = false;
@@ -158,9 +169,7 @@ namespace EasyFarm.Classes
                 lock (_lock)
                 {
                     _isRunning = false;
-
-                    // Not again without the chat, as that would never end.
-                    if (isConnected || _chatStatus == ChatStatus.Connected) RunIfDue();
+                    RunIfDue();
                 }
             }
         }
@@ -174,9 +183,10 @@ namespace EasyFarm.Classes
                 {
                     await CheckAsync(isTurnOffRequested);
                 }
-                else if (isTurnOffRequested || Config.Instance.TurnOffAutoTarget)
+                else
                 {
                     SendOff();
+                    lock (_lock) _isSentUnasked = !_isRequested;
                     Report(false);
                 }
 
@@ -190,14 +200,21 @@ namespace EasyFarm.Classes
 
         private async Task CheckAsync(bool isTurnOffRequested)
         {
-            // Before asking: a client in another language gives no answer that can be read.
             var isToBeTurnedOff = isTurnOffRequested || Config.Instance.TurnOffAutoTarget;
-            if (isToBeTurnedOff) SendOff();
+            bool isSent;
+            lock (_lock) isSent = _isSentUnasked;
+
+            // Before asking: a client in another language gives no answer that can be read.
+            if (isToBeTurnedOff && !isSent) SendOff();
 
             var isOn = await AskAsync();
 
-            // Perhaps a late answer to a question from before it was turned off.
-            if (isOn == true && isToBeTurnedOff) isOn = await AskAsync();
+            // The game may not have been ready, or this is a late answer to an earlier question.
+            if (isOn == true && isToBeTurnedOff)
+            {
+                SendOff();
+                isOn = await AskAsync();
+            }
 
             // The next check follows at once.
             if (isOn == null && IsTurnOffWaiting()) return;
