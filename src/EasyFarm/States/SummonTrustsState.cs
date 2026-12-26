@@ -16,6 +16,7 @@
 // If not, see <http://www.gnu.org/licenses/>.
 // ///////////////////////////////////////////////////////////////////
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using EasyFarm.Classes;
@@ -26,6 +27,9 @@ namespace EasyFarm.States
 {
     public class SummonTrustsState : AgentState
     {
+        /// <summary>One that has not joined by then failed to, and gives up its place.</summary>
+        private static readonly TimeSpan JoinTimeout = TimeSpan.FromSeconds(10);
+
         public SummonTrustsState(StateMemory memory) : base(memory)
         {
         }
@@ -36,8 +40,21 @@ namespace EasyFarm.States
             return Config.BattleLists["Trusts"].UsableActions.Where(x => x.IsEnabled);
         }
 
+        /// <summary>
+        /// Forgets trusts that joined or took too long. The others keep a place, also in later passes.
+        /// </summary>
+        /// <returns>How many are still expected.</returns>
+        private int CountJoiningTrusts()
+        {
+            foreach (var trust in Memory.JoiningTrusts.ToList())
+                if (trust.Value <= DateTime.Now || TrustInParty(trust.Key))
+                    Memory.JoiningTrusts.Remove(trust.Key);
+
+            return Memory.JoiningTrusts.Count;
+        }
+
         /// <param name="pending">How many summoned trusts have not joined yet, and still need a place.</param>
-        private bool PartyHasSpace(int pending = 0)
+        private bool PartyHasSpace(int pending)
         {
             var slots = 0;
             for (var i = 1; i < 6; i++)
@@ -124,11 +141,13 @@ namespace EasyFarm.States
                 .Where(t => ActionFilters.BuffingFilter(EliteApi, t))
                 .ToList();
 
-            var maxTrustPartySize = Config.TrustPartySize;
+            var pending = CountJoiningTrusts();
+            var maxTrustPartySize = Config.TrustPartySize - pending;
 
             foreach (var trust in trusts)
                 if (TrustNeedsDismissal(trust) ||
-                    !TrustInParty(trust) && PartyHasSpace() && !MaxTrustsReached(maxTrustPartySize))
+                    !TrustInParty(trust) && !Memory.JoiningTrusts.ContainsKey(trust) &&
+                    PartyHasSpace(pending) && !MaxTrustsReached(maxTrustPartySize))
                     return true;
 
             return false;
@@ -145,18 +164,16 @@ namespace EasyFarm.States
         {
             if (EliteApi.Player.Status.Equals(Status.Fighting)) return;
 
-            // Those that were just summoned but did not join the party yet count too.
-            var summoned = new List<BattleAbility>();
-
             foreach (var trust in FindTrusts())
             {
-                var pending = summoned.Count(x => !TrustInParty(x));
+                var pending = CountJoiningTrusts();
+                if (Memory.JoiningTrusts.ContainsKey(trust)) continue;
                 if (!TrustNeedsSummoning(trust, pending) || !AbilityUtils.IsRecastable(EliteApi, trust)) continue;
                 if (MaxTrustsReached(Config.TrustPartySize - pending)) continue;
 
                 var usages = trust.Usages;
                 Executor.UseActions(new[] {trust});
-                if (trust.Usages > usages) summoned.Add(trust);
+                if (trust.Usages > usages) Memory.JoiningTrusts[trust] = DateTime.Now + JoinTimeout;
             }
         }
     }

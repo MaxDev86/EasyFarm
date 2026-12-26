@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using EasyFarm.Classes;
@@ -17,6 +18,7 @@ namespace EasyFarm.Tests.States
     public class SummonTrustsStateTests : AbstractTestBase
     {
         private readonly FakeWindower _windower;
+        private readonly StateMemory _memory;
         private readonly SummonTrustsState _sut;
 
         public SummonTrustsStateTests()
@@ -37,11 +39,12 @@ namespace EasyFarm.Tests.States
                 });
 
             _windower = new FakeWindower(MockEliteAPI);
-            _sut = new SummonTrustsState(new StateMemory(new MockEliteAPIAdapter(MockEliteAPI) { Windower = _windower })
+            _memory = new StateMemory(new MockEliteAPIAdapter(MockEliteAPI) { Windower = _windower })
             {
                 Config = MockConfig,
                 UnitFilters = new MockUnitFilters()
-            });
+            };
+            _sut = new SummonTrustsState(_memory);
         }
 
         [Theory]
@@ -88,6 +91,40 @@ namespace EasyFarm.Tests.States
             _sut.Run();
 
             Assert.Single(_windower.Sent);
+        }
+
+        [Fact]
+        public void TrustsStillJoiningCountInLaterPasses()
+        {
+            MockConfig.TrustPartySize = 2;
+            _windower.DoTrustsJoin = false;
+            Assert.True(_sut.Check());
+            _sut.Run();
+
+            // Other states ask with an instance of their own.
+            Assert.False(new SummonTrustsState(_memory).Check());
+            _sut.Run();
+            Assert.Equal(2, _windower.Sent.Count);
+
+            // They never came.
+            foreach (var trust in _memory.JoiningTrusts.Keys.ToList()) _memory.JoiningTrusts[trust] = DateTime.Now;
+            Assert.True(_sut.Check());
+        }
+
+        [Fact]
+        public void ATrustThatJoinedIsNoLongerExpected()
+        {
+            MockConfig.TrustPartySize = 2;
+            _windower.DoTrustsJoin = false;
+            _sut.Run();
+            _windower.Join("Kupipi");
+            _windower.Join("Ajido");
+            Assert.False(_sut.Check());
+
+            // One leaves again, which must make room at once.
+            MockEliteAPI.PartyMember[1].UnitPresent = false;
+
+            Assert.True(_sut.Check());
         }
 
         [Fact]

@@ -16,6 +16,8 @@
 // If not, see <http://www.gnu.org/licenses/>.
 // ///////////////////////////////////////////////////////////////////
 
+using System;
+using System.Collections.Generic;
 using EasyFarm.Classes;
 using EasyFarm.UserSettings;
 using MemoryAPI;
@@ -73,5 +75,10 @@ namespace EasyFarm.States
         public IUnitService UnitService { get; set; }
 
         public IUnitFilters UnitFilters { get; set; }
+
+        /// <summary>
+        /// Trusts that were summoned but not seen in the party yet, and until when to expect them.
+        /// </summary>
+        public Dictionary<BattleAbility, DateTime> JoiningTrusts { get; } = new Dictionary<BattleAbility, DateTime>();
     }
 }
