@@ -17,6 +17,8 @@ These are covered by automated tests only.
 - Use only a buff in the Pull list; it should be used, and the bot should still walk up and fight.
 - Use a spell without a use limit in the Battle list, with several monsters attacking; there should be
   no "A command error occurred" when a monster dies and the next one is chosen.
+- Start the bot with `/autotarget` on and off; the Log tab should warn only when it is on, and the
+  setting should stay as it was.
 - Drag actions within a list, to other lists and onto the name of a closed list, also while the bot
   is running.
 - Fight undead with a cure set to Enemy in the Battle list; it should damage the monster.
@@ -24,11 +26,6 @@ These are covered by automated tests only.
 ## Known gaps
 - Some instanced wave battlefields do not expose monsters the way other zones do, so no
   targets are found there.
-
-## Next
-- Warn when the in-game auto-target feature is on: the character may then fight another monster than
-  the one the bot chose. `/autotarget` without arguments answers `Auto-target: ON` or
-  `Auto-target: OFF` in the chat, so it can be sent when the bot is started.
 
 ## Planned features
 - More farming modes (FoV, GoV, Dynamis)

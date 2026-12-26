@@ -19,6 +19,9 @@ Existing `.eup` settings and `.ewl` routes still load.
 - Actions can be dragged to change their order or to move them to another list, with all their
   settings. Alt+Up and Alt+Down change the order too. Only trusts can be moved to
   the Trusts list, and only there.
+- When the bot is started, it checks whether the in-game auto-target feature is on, which may make the
+  character fight another monster than the bot chose, and warns in the Log tab and the status bar.
+  This needs the addon and the English game client.
 - The licences of the libraries in EasyFarm are included in `THIRD-PARTY-NOTICES.txt`.
 - The publish profiles are part of the repository.
 

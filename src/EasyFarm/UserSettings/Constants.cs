@@ -25,6 +25,11 @@ namespace EasyFarm.UserSettings
         public const string AttackOff = "/attack off";
 
         /// <summary>
+        ///     Without arguments, the game answers "Auto-target: ON" or "Auto-target: OFF" and changes nothing.
+        /// </summary>
+        public const string AutoTarget = "/autotarget";
+
+        /// <summary>
         /// Command for engaging
         /// </summary>
         public const string AttackTarget = "/attack <t>";
