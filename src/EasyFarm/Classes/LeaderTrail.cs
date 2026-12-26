@@ -35,6 +35,9 @@ namespace EasyFarm.Classes
         private const int MaximumPoints = 2000;
         private const long SearchInterval = 1000;
 
+        /// <summary>While the bot is paused, the path of a player who has been gone for longer is of no use.</summary>
+        private const long MaximumAbsence = 60000;
+
         private readonly IMemoryAPI _fface;
         private readonly Func<string> _findName;
         private readonly Func<long> _clock;
@@ -45,6 +48,7 @@ namespace EasyFarm.Classes
         private string _name;
         private Zone _zone;
         private long _searchedAt = long.MinValue / 2;
+        private long _seenAt;
 
         /// <param name="fface"></param>
         /// <param name="findName">The player to follow; by default the one in the settings.</param>
@@ -70,13 +74,10 @@ namespace EasyFarm.Classes
         {
             var name = _findName()?.Trim();
             var zone = _fface.Player.Zone;
-            if (name != _name || zone != _zone)
+            if (ForgetOtherPath(name, zone))
             {
-                _name = name;
-                _zone = zone;
                 _leader = null;
                 _searchedAt = long.MinValue / 2;
-                Clear();
             }
 
             var leader = FindLeader(name);
@@ -86,7 +87,43 @@ namespace EasyFarm.Classes
             // Not placed on the map yet.
             if (position.X == 0 && position.Y == 0 && position.Z == 0) return;
 
-            Add(position);
+            _seenAt = _clock();
+            Add(position, name, zone);
+        }
+
+        /// <summary>
+        /// Keeps only what still leads from the character to the player. For the time in which the bot does not walk
+        /// the path, but the user may move the character.
+        /// </summary>
+        /// <param name="followDistance">How close to the player the character does not have to walk any further.</param>
+        public void Trim(double followDistance)
+        {
+            var player = _fface.Player.Position;
+            lock (_lock)
+            {
+                if (_points.Count == 0) return;
+
+                var isWithLeader = Distance3D(player, _points[_points.Count - 1]) <= followDistance;
+                if (_clock() - _seenAt > MaximumAbsence || isWithLeader && IsDetour(followDistance))
+                {
+                    _points.Clear();
+                    return;
+                }
+
+                // The last one counts: they may have come through here before.
+                var passed = _points.FindLastIndex(x =>
+                    Distance(player, x) <= OffTrailDistance && Math.Abs(player.Y - x.Y) < FloorHeight);
+                if (passed > 0) _points.RemoveRange(0, passed);
+            }
+        }
+
+        /// <summary>
+        /// Whether the path is too long to be walked by a character who is already close to the player. The last
+        /// steps still lead around corners.
+        /// </summary>
+        public bool IsDetour(double followDistance)
+        {
+            return Count > 2 * followDistance + 5;
         }
 
         /// <summary>Forgets the path, for example because the character is with the player.</summary>
@@ -103,12 +140,17 @@ namespace EasyFarm.Classes
 
         /// <summary>
         /// The point to walk to next, or null when the character is at the end. Points that were reached are dropped,
-        /// and so are detours that lead back to where the character already is.
+        /// and so are detours that lead back to where the character already is. The path of another player, or one in
+        /// another zone, is never walked, even if nothing was recorded since the change.
         /// </summary>
         public Position GetNextPosition(Position player)
         {
+            var name = _findName()?.Trim();
+            var zone = _fface.Player.Zone;
             lock (_lock)
             {
+                ForgetOtherPath(name, zone);
+
                 var reached = _points.FindLastIndex(x => IsReached(player, x));
                 _points.RemoveRange(0, reached + 1);
 
@@ -155,15 +197,39 @@ namespace EasyFarm.Classes
             }
         }
 
-        private void Add(Position position)
+        /// <summary>Forgets the path unless it is the one of this player in this zone.</summary>
+        /// <returns>Whether the player or the zone has changed.</returns>
+        private bool ForgetOtherPath(string name, Zone zone)
         {
             lock (_lock)
             {
+                if (name == _name && zone == _zone) return false;
+
+                _name = name;
+                _zone = zone;
+                _points.Clear();
+                return true;
+            }
+        }
+
+        private void Add(Position position, string name, Zone zone)
+        {
+            lock (_lock)
+            {
+                // Changed while the position was being read.
+                if (name != _name || zone != _zone) return;
+
                 if (_points.Count > 0)
                 {
-                    var distance = Distance3D(position, _points[_points.Count - 1]);
-                    if (distance < Spacing) return;
-                    if (distance > JumpDistance) _points.Clear();
+                    if (Distance3D(position, _points[_points.Count - 1]) > JumpDistance) _points.Clear();
+
+                    // Back where they were before: the way around in between does not have to be walked.
+                    var known = _points.FindIndex(x => Distance3D(position, x) < Spacing);
+                    if (known >= 0)
+                    {
+                        _points.RemoveRange(known + 1, _points.Count - known - 1);
+                        return;
+                    }
                 }
 
                 _points.Add(position);

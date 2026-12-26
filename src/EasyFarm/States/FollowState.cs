@@ -102,8 +102,8 @@ namespace EasyFarm.States
             // If we're already close, no action needed. 
             if (distance > Config.FollowDistance) return true;
 
-            // The last steps still lead around corners, but do not repeat a walk around the character.
-            if (Memory.Trail.Count > 2 * Config.FollowDistance + 5) Memory.Trail.Clear();
+            // Do not repeat a walk around the character.
+            if (Memory.Trail.IsDetour(Config.FollowDistance)) Memory.Trail.Clear();
             return false;
         }
 

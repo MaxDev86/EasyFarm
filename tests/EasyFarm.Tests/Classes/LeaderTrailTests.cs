@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using EasyFarm.Classes;
 using EasyFarm.Tests.TestTypes.Mocks;
@@ -20,11 +21,16 @@ namespace EasyFarm.Tests.Classes
         private readonly LeaderTrail _sut;
         private string _name = "somebody ";
         private long _time;
+        private Action _onClock;
 
         public LeaderTrailTests()
         {
             _client.NPC.AddOrUpdateEntity(Slot, _leader);
-            _sut = new LeaderTrail(_client.AsMemoryApi(), () => _name, () => _time);
+            _sut = new LeaderTrail(_client.AsMemoryApi(), () => _name, () =>
+            {
+                _onClock?.Invoke();
+                return _time;
+            });
         }
 
         [Fact]
@@ -129,6 +135,36 @@ namespace EasyFarm.Tests.Classes
             Assert.Equal(expected, _sut.Count);
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void AnOldPathIsNotWalkedBeforeTheNextReading(bool isZoneChanged)
+        {
+            Record((5, 0), (7, 0));
+
+            if (isZoneChanged) _client.Player.Zone = (Zone)5;
+            else _name = "Another";
+
+            Assert.Null(Next(0, 0));
+        }
+
+        [Fact]
+        public void AReadingDuringAChangeIsNotAdded()
+        {
+            Record((5, 0), (7, 0));
+            _onClock = () =>
+            {
+                _onClock = null;
+                _name = "Another";
+                Assert.Null(Next(0, 0));
+            };
+
+            Record((9, 0));
+
+            Assert.Null(_onClock);
+            Assert.Equal(0, _sut.Count);
+        }
+
         [Fact]
         public void AMissingLeaderIsNotSearchedForOnEveryReading()
         {
@@ -170,6 +206,66 @@ namespace EasyFarm.Tests.Classes
             _sut.Skip(2);
             Assert.Equal((9, 0), Next(8, 5));
             _sut.Skip(2);
+            Assert.Equal(0, _sut.Count);
+        }
+
+        [Fact]
+        public void AWayAroundThatEndsWhereItBeganIsNotWalked()
+        {
+            Record((5, 0), (7, 0), (9, 0), (9, 2), (7, 2), (7, 0.5f), (7, -2));
+
+            Assert.Equal(3, _sut.Count);
+            Assert.Equal((5, 0), Next(3, 0));
+            Assert.Equal((7, 0), Next(5, 0));
+            Assert.Equal((7, -2), Next(7, 0));
+        }
+
+        [Fact]
+        public void WhatTheCharacterPassedDuringAPauseIsForgotten()
+        {
+            // Through the same corridor twice, and then on.
+            Record((0, 0), (5, 0), (10, 0), (10, 5), (5, 2), (0, 2), (-5, 2), (-10, 2));
+            _client.Player.Position = new Position { X = 0, Z = 1 };
+
+            _sut.Trim(5);
+
+            Assert.Equal(3, _sut.Count);
+            Assert.Equal((-5, 2), Next(0, 1.5f));
+        }
+
+        [Fact]
+        public void ALongWayToSomebodyCloseByIsForgottenDuringAPause()
+        {
+            for (var x = 0; x < 20; x++) Record((x, 5));
+            for (var x = 19; x >= 0; x--) Record((x, 9));
+            _client.Player.Position = new Position { Z = 13 };
+
+            _sut.Trim(3);
+            Assert.Equal(40, _sut.Count);
+
+            _sut.Trim(5);
+            Assert.Equal(0, _sut.Count);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)] // Still listed, but without a position.
+        public void ThePathOfSomebodyWhoIsLongGoneIsForgottenDuringAPause(bool isListed)
+        {
+            _client.Player.Position = new Position { X = -20 };
+            _time = 100000;
+            Record((5, 0), (7, 0));
+            _leader.IsRendered = isListed;
+            _leader.Position = new Position();
+
+            _time += 60000;
+            _sut.Record();
+            _sut.Trim(5);
+            Assert.Equal(2, _sut.Count);
+
+            _time += 1;
+            _sut.Record();
+            _sut.Trim(5);
             Assert.Equal(0, _sut.Count);
         }
 

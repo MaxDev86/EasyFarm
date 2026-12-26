@@ -463,7 +463,12 @@ namespace EasyFarm.Tests.Classes
         {
             public static GameEngine Engine
             {
-                set { GameEngine = value; }
+                set
+                {
+                    // Otherwise the replaced one would go on recording.
+                    GameEngine?.Close();
+                    GameEngine = value;
+                }
             }
         }
 

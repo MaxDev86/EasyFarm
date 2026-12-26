@@ -107,6 +107,9 @@ namespace EasyFarm.Infrastructure
             _settingsOwner = name;
             AutoLoadSettings();
             AutoTargetCheck.Begin();
+
+            // Not earlier: the settings say whom to follow.
+            GameEngine.Watch();
             AppServices.SendSessionChanged();
             return true;
         }
@@ -127,7 +130,7 @@ namespace EasyFarm.Infrastructure
             GameEngine = null;
 
             var wasWorking = engine?.IsWorking == true;
-            var hasStopped = engine?.Stop() ?? true;
+            var hasStopped = engine?.Close() ?? true;
             hasStopped &= PathRecorder?.Stop() ?? true;
 
             // Back in place before the pause event, which would otherwise report a bot that has stopped.
@@ -138,7 +141,7 @@ namespace EasyFarm.Infrastructure
             {
                 Logger.Log(new LogEntry(LoggingEventType.Warning, "The bot or the route recorder did not stop in time; the session stays attached"));
 
-                // Recording has been stopped.
+                // Recording a route has been stopped.
                 AppServices.SendSessionChanged();
                 return false;
             }

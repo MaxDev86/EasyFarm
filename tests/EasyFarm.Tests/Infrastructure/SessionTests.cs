@@ -15,6 +15,8 @@ using EasyFarm.ViewModels;
 using FFXI.Memory;
 using MemoryAPI.Chat;
 using MemoryAPI.Resources;
+using MemoryAPI;
+using MemoryAPI.Navigation;
 using Xunit;
 
 namespace EasyFarm.Tests.Infrastructure
@@ -60,7 +62,8 @@ namespace EasyFarm.Tests.Infrastructure
 
             try
             {
-                var first = new RecordingMemory("first", calls);
+                var player = new CountingPlayer();
+                var first = new RecordingMemory("first", calls) { Player = player };
                 var second = new RecordingMemory("second", calls);
                 Assert.True(ViewModelBase.SetSession(first));
                 var machine = new FiniteStateMachine(first, new[] { state }) { StopTimeout = TimeSpan.FromMilliseconds(600) };
@@ -76,8 +79,15 @@ namespace EasyFarm.Tests.Infrastructure
                 Assert.False(Session.Engine.Start());
                 Assert.Equal(new[] { "first connects" }, calls);
 
+                // The session is still in use, so the followed player's path is still recorded.
+                var readings = player.Readings;
+                Assert.True(SpinWait.SpinUntil(() => player.Readings > readings + 2, 5000));
+
                 state.Release();
                 Assert.True(ViewModelBase.SetSession(second));
+                readings = player.Readings;
+                Thread.Sleep(300);
+                Assert.Equal(readings, player.Readings);
                 Assert.Same(second, ViewModelBase.FFACE);
                 Assert.NotSame(engine, Session.Engine);
                 Assert.Equal(new[] { "first connects", "first closes", "second connects" }, calls);
@@ -86,6 +96,28 @@ namespace EasyFarm.Tests.Infrastructure
             {
                 state.Release();
                 SpinWait.SpinUntil(ViewModelBase.CloseSession, 5000);
+                ViewModelBase.AbilityService = new AbilityService(null);
+            }
+        }
+
+        [Fact]
+        public void TheGameIsWatchedFromTheStartOfASessionToItsEnd()
+        {
+            var player = new CountingPlayer();
+            try
+            {
+                Assert.True(ViewModelBase.SetSession(new RecordingMemory("game", new List<string>()) { Player = player }));
+                Assert.False(Session.Engine.IsWorking);
+                Assert.True(SpinWait.SpinUntil(() => player.Readings > 2, 5000));
+
+                Assert.True(ViewModelBase.CloseSession());
+                var readings = player.Readings;
+                Thread.Sleep(300);
+                Assert.Equal(readings, player.Readings);
+            }
+            finally
+            {
+                ViewModelBase.CloseSession();
                 ViewModelBase.AbilityService = new AbilityService(null);
             }
         }
@@ -380,7 +412,28 @@ namespace EasyFarm.Tests.Infrastructure
             public static GameEngine Engine
             {
                 get { return GameEngine; }
-                set { GameEngine = value; }
+                set
+                {
+                    // Otherwise the replaced one would go on recording.
+                    GameEngine?.Close();
+                    GameEngine = value;
+                }
+            }
+        }
+
+        private class CountingPlayer : MockPlayerTools, IPlayerTools
+        {
+            private int _readings;
+
+            public int Readings => Volatile.Read(ref _readings);
+
+            Position IPlayerTools.Position
+            {
+                get
+                {
+                    Interlocked.Increment(ref _readings);
+                    return new Position();
+                }
             }
         }
 

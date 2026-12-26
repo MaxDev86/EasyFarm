@@ -7,6 +7,7 @@ using EasyFarm.Classes;
 using EasyFarm.States;
 using EasyFarm.Tests.TestTypes;
 using EasyFarm.Tests.TestTypes.Mocks;
+using EasyFarm.UserSettings;
 using MemoryAPI;
 using MemoryAPI.Navigation;
 using Xunit;
@@ -137,7 +138,7 @@ namespace EasyFarm.Tests.States
         }
 
         [Fact]
-        public void StartingTheBotReportsAgain()
+        public void StartingTheBotReportsAgainAndKeepsThePath()
         {
             UseTrail();
             LeadTo(20, 10);
@@ -146,7 +147,7 @@ namespace EasyFarm.Tests.States
             new StartEngineState(_memory).Check();
 
             Assert.Null(_memory.FollowReport);
-            Assert.Equal(0, _memory.Trail.Count);
+            Assert.Equal(1, _memory.Trail.Count);
         }
 
         /// <summary>The leader runs around a corner. The straight line to them would lead through it.</summary>
@@ -161,6 +162,7 @@ namespace EasyFarm.Tests.States
             for (var pass = 0; pass < 200 && _sut.Check(); pass++) _sut.Run();
 
             Assert.False(_sut.Check());
+            _sut.Exit(); // As the state machine does; the last turn may have ended while running.
             Assert.False(MockEliteAPI.Navigator.IsRunning);
             Assert.All(walked, x => Assert.True(x.Z < 11.5 || x.X > 28.5, $"{x.X} {x.Z}"));
             Assert.InRange(walked[walked.Count - 1].Z, 24, 26); // The follow distance is kept.
@@ -255,10 +257,9 @@ namespace EasyFarm.Tests.States
         public void AWalkAroundTheCharacterIsNotRepeated()
         {
             UseTrail();
-            for (var turn = 0; turn < 20; turn++)
+            for (var x = 8; x <= 12; x++)
             {
-                LeadTo(12, 10);
-                LeadTo(12, 12);
+                for (var z = 0; z <= 4; z++) LeadTo(x, x % 2 == 0 ? 8 + z : 12 - z);
             }
 
             Assert.False(_sut.Check());
@@ -280,6 +281,46 @@ namespace EasyFarm.Tests.States
 
             Assert.NotNull(recorded);
             Assert.Same(recorded, states.OfType<FollowState>().Single().Memory.Trail);
+        }
+
+        [Fact]
+        public void ThePathIsRecordedBeforeTheStartAndDuringAPause()
+        {
+            var previous = Config.Instance;
+            var memory = MockEliteAPI.AsMemoryApi();
+            var machine = new FiniteStateMachine(memory);
+            var engine = new GameEngine(memory, machine);
+            try
+            {
+                Config.Instance = Config.CreateDefault();
+                Config.Instance.FollowedPlayer = "Somebody";
+
+                // Nobody walks the path, so that all of it can be counted.
+                ((List<IState>)Get(machine, "_states")).RemoveAll(x => !(x is StartEngineState));
+                AddPlayer(20);
+
+                engine.Watch();
+                Assert.True(SpinWait.SpinUntil(() => machine.Trail.Count == 1, 5000));
+
+                Assert.True(engine.Start());
+                AddPlayer(22);
+                Assert.True(SpinWait.SpinUntil(() => machine.Trail.Count == 2, 5000));
+
+                Assert.True(engine.Stop());
+                Assert.True(engine.HasStopped);
+                AddPlayer(24);
+                Assert.True(SpinWait.SpinUntil(() => machine.Trail.Count == 3, 5000));
+
+                Assert.True(engine.Close());
+                AddPlayer(26);
+                Thread.Sleep(300);
+                Assert.Equal(3, machine.Trail.Count);
+            }
+            finally
+            {
+                engine.Close();
+                Config.Instance = previous;
+            }
         }
 
         private static object Get(object owner, string field)

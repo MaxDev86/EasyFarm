@@ -56,9 +56,6 @@ namespace EasyFarm.States
             // Say again whom the bot follows, or why it does not.
             Memory.FollowReport = null;
 
-            // Nothing was recorded during the pause, so the old path does not lead to the player any more.
-            Memory.Trail.Clear();
-
             // A fight that ended during the pause is over; its End actions would come too late.
             if (!UnitFilters.MobFilter(EliteApi, Target, Config)) Memory.IsEndPending = false;
 
