@@ -8,7 +8,6 @@ namespace EasyFarm.Tests.Memory
     public class TrackedEntityTests
     {
         private readonly Dictionary<int, EliteAPI.EntityEntry> _slots = new Dictionary<int, EliteAPI.EntityEntry>();
-        private long _now;
 
         [Fact]
         public void AnEntityIsFollowedWhileItMoves()
@@ -43,15 +42,15 @@ namespace EasyFarm.Tests.Memory
             Assert.Null(CreateSut().FindPosition());
         }
 
+        /// <summary>No time passes, so a snapshot of the previous one is still valid.</summary>
         private void Replace(EliteAPI.EntityEntry entity)
         {
             _slots[5] = entity;
-            _now += 1000;
         }
 
         private TrackedEntity CreateSut()
         {
-            return new TrackedEntity(new EntityCache(x => _slots[x], () => _now), 5);
+            return new TrackedEntity(new EntityCache(x => _slots[x], () => 0), 5);
         }
     }
 }

@@ -34,11 +34,19 @@ namespace MemoryAPI.Memory
         {
             if (index < 0 || index >= Size) return Empty;
 
-            var now = _clock();
             var snapshot = _snapshots[index];
-            if (snapshot != null && now < snapshot.ExpiresAt) return snapshot.Entity;
+            if (snapshot != null && _clock() < snapshot.ExpiresAt) return snapshot.Entity;
+
+            return Refresh(index);
+        }
+
+        /// <summary>Reads the entity from the game even if there is a snapshot, which is replaced.</summary>
+        public EliteAPI.EntityEntry Refresh(int index)
+        {
+            if (index < 0 || index >= Size) return Empty;
 
             // Reference assignment is atomic, so concurrent readers at worst read twice.
+            var now = _clock();
             var entity = _read(index);
             _snapshots[index] = new Snapshot(entity, now + LifetimeMilliseconds);
             return entity;

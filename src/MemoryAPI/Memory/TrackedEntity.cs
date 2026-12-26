@@ -22,10 +22,10 @@ namespace MemoryAPI.Memory
             _serverId = entities.Get(index).ServerID;
         }
 
-        /// <summary>Where the entity is now, or null when it is gone.</summary>
+        /// <summary>Where the entity is now, or null when it is gone. Always reads it from the game.</summary>
         public Position FindPosition()
         {
-            var entity = _entities.Get(_index);
+            var entity = _entities.Refresh(_index);
             if (entity.ServerID == 0 || entity.ServerID != _serverId) return null;
             return Helpers.ToPosition(entity.X, entity.Y, entity.Z, entity.H);
         }
