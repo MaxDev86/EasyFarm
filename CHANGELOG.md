@@ -7,7 +7,7 @@ Meaningful changes, newest first. Planned work is in [TODO.md](TODO.md).
 ### Changed
 - While a player to follow is set, the route is not walked, and only monsters within the Wander Distance
   of that player are attacked, besides those already fighting the character. The Log tab says whom the bot
-  follows, or why it does not.
+  follows, or why it does not. A route that is too far away no longer prevents the bot from starting then.
 
 ### Fixed
 - The name of the player to follow is found regardless of upper and lower case or spaces around it.

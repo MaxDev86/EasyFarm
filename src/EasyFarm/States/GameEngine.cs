@@ -67,7 +67,9 @@ namespace EasyFarm.States
         public bool Start()
         {
             var route = Config.Instance.Route;
-            var isPathReachable = !route.IsPathSet || route.IsPathUnreachable(_fface);
+            // The route is not walked while following somebody, so it may be anywhere.
+            var isPathReachable = !string.IsNullOrWhiteSpace(Config.Instance.FollowedPlayer) ||
+                                  !route.IsPathSet || route.IsPathReachable(_fface);
 
             if (isPathReachable)
             {

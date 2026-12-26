@@ -6,7 +6,9 @@ using EasyFarm.Infrastructure;
 using EasyFarm.States;
 using EasyFarm.Tests.TestTypes;
 using EasyFarm.Tests.TestTypes.Mocks;
+using EasyFarm.UserSettings;
 using MemoryAPI;
+using MemoryAPI.Navigation;
 using Xunit;
 
 namespace EasyFarm.Tests.States
@@ -199,6 +201,33 @@ namespace EasyFarm.Tests.States
             Assert.True(SpinWait.SpinUntil(sut.Stop, 5000));
             Assert.True(Session.Close(memory, new GameEngine(memory, sut)));
             Assert.True(memory.IsDisposed);
+        }
+
+        [Theory]
+        [InlineData("", 100, false)]
+        [InlineData("  ", 100, false)]
+        [InlineData("", 1, true)]
+        [InlineData("Somebody", 100, true)]
+        public void ARouteOutOfReachPreventsTheStartOnlyWhenItIsWalked(string followedPlayer, float x, bool expected)
+        {
+            var previous = Config.Instance;
+            MockEliteAPI.Player.Position = new Position();
+            var memory = MockEliteAPI.AsMemoryApi();
+            var sut = new GameEngine(memory, new FiniteStateMachine(memory, new[] { new RecordingState() }));
+            try
+            {
+                Config.Instance = Config.CreateDefault();
+                Config.Instance.FollowedPlayer = followedPlayer;
+                Config.Instance.Route.Waypoints.Add(new Position { X = x });
+
+                Assert.Equal(expected, sut.Start());
+                Assert.Equal(expected, sut.IsWorking);
+            }
+            finally
+            {
+                Assert.True(sut.Stop());
+                Config.Instance = previous;
+            }
         }
 
         [Theory]
