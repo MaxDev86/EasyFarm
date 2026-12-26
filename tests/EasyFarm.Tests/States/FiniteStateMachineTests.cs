@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using EasyFarm.Infrastructure;
 using EasyFarm.States;
@@ -20,11 +21,36 @@ namespace EasyFarm.Tests.States
             Assert.True(passes >= 60);
         }
 
-        [Fact]
-        public void SurvivesACollectionEditedDuringAPass()
+        [Theory]
+        [InlineData(typeof(InvalidOperationException))] // Such as from a list edited during a pass.
+        [InlineData(typeof(ArgumentOutOfRangeException))]
+        [InlineData(typeof(NullReferenceException))]
+        public void SurvivesASingleFailure(Type type)
         {
-            var passes = Run(pass => { if (pass % 2 == 0) throw new InvalidOperationException("modified"); }, until: 60);
+            var passes = Run(pass => { if (pass % 2 == 0) throw (Exception)Activator.CreateInstance(type); }, until: 60);
             Assert.True(passes >= 60);
+        }
+
+        [Fact]
+        public void StatesWithTheSamePriorityKeepTheirOrder()
+        {
+            // List.Sort only happens to do so for up to 16 items.
+            var order = new List<int>();
+            var states = new List<IState>();
+            for (var i = 0; i < 40; i++)
+            {
+                var index = i;
+                states.Add(new FakeState(pass => { if (pass <= 3) order.Add(index); }) { Priority = i % 4 });
+            }
+
+            var last = (FakeState)states[36];
+            var sut = new FiniteStateMachine(MockEliteAPI.AsMemoryApi(), states);
+            sut.Start();
+            Assert.True(SpinWait.SpinUntil(() => last.Passes > 3, 5000));
+            Assert.True(sut.Stop());
+
+            var expected = Enumerable.Range(0, 40).OrderByDescending(x => x % 4).ToList();
+            Assert.Equal(expected.Concat(expected).Concat(expected), order);
         }
 
         [Fact]

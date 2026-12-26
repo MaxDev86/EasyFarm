@@ -64,6 +64,9 @@ namespace EasyFarm.States
                 // Move to target if out of melee range. 
                 EliteApi.Navigator.DistanceTolerance = Config.MeleeDistance;
                 EliteApi.Navigator.GotoNPC(Target.Id, Config.IsObjectAvoidanceEnabled);
+
+                // The monster may have died or disappeared on the way.
+                if (Target.IsDead || !Target.IsActive) return;
             }
 
             // Face mob. 

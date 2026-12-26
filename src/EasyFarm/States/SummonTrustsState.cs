@@ -143,9 +143,19 @@ namespace EasyFarm.States
         public override void Run()
         {
             if (EliteApi.Player.Status.Equals(Status.Fighting)) return;
+
+            // Those that were just summoned but did not join the party yet count too.
+            var summoned = new List<BattleAbility>();
+
             foreach (var trust in FindTrusts())
-                if (TrustNeedsSummoning(trust) && AbilityUtils.IsRecastable(EliteApi, trust))
-                    Executor.UseActions(new[] {trust});
+            {
+                if (!TrustNeedsSummoning(trust) || !AbilityUtils.IsRecastable(EliteApi, trust)) continue;
+                if (MaxTrustsReached(Config.TrustPartySize - summoned.Count(x => !TrustInParty(x)))) continue;
+
+                var usages = trust.Usages;
+                Executor.UseActions(new[] {trust});
+                if (trust.Usages > usages) summoned.Add(trust);
+            }
         }
     }
 }

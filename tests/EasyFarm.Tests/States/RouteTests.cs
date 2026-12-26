@@ -90,6 +90,17 @@ namespace EasyFarm.Tests.States
             Assert.Same(Corridor[4], sut.GetNextPosition(At(130, -123)));
         }
 
+        [Fact]
+        public void AnEmptyRouteHasNoNextPosition()
+        {
+            Assert.Null(new Route().GetNextPosition(At(0, 0)));
+
+            var sut = CreateRoute(false, Corridor);
+            Walk(sut, Corridor[0], 2);
+            sut.Reset();
+            Assert.Null(sut.GetNextPosition(At(0, 0)));
+        }
+
         /// <summary>
         /// Reaches each waypoint in turn, as the player does when nothing gets in the way.
         /// </summary>
