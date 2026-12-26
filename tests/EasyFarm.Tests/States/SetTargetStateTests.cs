@@ -80,6 +80,7 @@ namespace EasyFarm.Tests.States
             Assert.Equal(first, memory.Target.Id);
             Assert.False(end.Check());
             MockEliteAPI.Player.Status = Status.Fighting;
+            MockEliteAPI.Target.SetNPCTarget(first);
             new SetFightingState(memory).Check();
             MockEliteAPI.Player.Status = Status.Standing;
 

@@ -57,8 +57,8 @@ namespace EasyFarm.States
 
         public override void Run()
         {
-            // This state also runs on every pass without a monster. A fight may be too short to be noticed.
-            if (Memory.IsEndPending && (Memory.HasFought || Target?.IsDead == true))
+            // This state also runs on every pass without a monster.
+            if (Memory.IsEndPending && (Memory.HasFought || IsKilledUnnoticed()))
             {
                 var usable = Config.BattleLists["End"].UsableActions
                     .Where(x => ActionFilters.BuffingFilter(EliteApi, x));
@@ -71,6 +71,15 @@ namespace EasyFarm.States
 
             // Now the next target may be chosen.
             Memory.IsEndPending = false;
+        }
+
+        /// <summary>
+        ///     Whether the monster died in a fight too short to be noticed, for example from the pull. Someone else may
+        ///     have killed it too, so an action must have been used on it.
+        /// </summary>
+        private bool IsKilledUnnoticed()
+        {
+            return Target?.IsDead == true && Config.BattleLists.Actions.Any(x => x.IsUsedOnTarget && x.Usages > 0);
         }
     }
 }

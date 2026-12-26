@@ -31,6 +31,9 @@ namespace EasyFarm.Tests.States
 {
     public class EndStateTests : AbstractTestBase
     {
+        /// <summary>The number of the target in these tests.</summary>
+        private const int Monster = 200;
+        private const int OtherMonster = 5;
         private readonly CommandLog _commands = new CommandLog();
         private readonly MockUnitFilters _filters = new MockUnitFilters { Result = false };
         private readonly MockUnit _target = (MockUnit)FindUnit();
@@ -65,30 +68,42 @@ namespace EasyFarm.Tests.States
         }
 
         [Theory]
-        [InlineData(Status.Fighting, Status.Standing)]
-        [InlineData(Status.Standing, Status.Fighting)]
-        public void ActionsAreUsedOnceAfterAFight(Status monster, Status player)
+        [InlineData(true, Status.Standing, Status.Standing, OtherMonster, 1)] // Claimed by the party.
+        [InlineData(false, Status.Standing, Status.Fighting, Monster, 1)] // Engaged, but not claimed yet.
+        [InlineData(false, Status.Fighting, Status.Standing, Monster, 0)] // Fighting another player.
+        [InlineData(false, Status.Fighting, Status.Fighting, OtherMonster, 0)] // Engaged with another monster.
+        public void ActionsAreUsedOnceAfterAFightOfThePlayerOrTheParty(
+            bool isClaimed, Status monster, Status player, int selected, int uses)
         {
             ChooseTarget();
+            _target.PartyClaim = isClaimed;
             _target.Status = monster;
             MockEliteAPI.Player.Status = player;
+            MockEliteAPI.Target.SetNPCTarget(selected);
             Fight();
             MockEliteAPI.Player.Status = Status.Standing;
 
             RunTwice();
 
-            Assert.Equal(new[] { "/jobability Berserk <me>" }, _commands.Sent);
+            Assert.Equal(uses, _commands.Sent.Count);
         }
 
-        [Fact]
-        public void ActionsAreUsedOnceAfterAFightTooShortToBeNoticed()
+        [Theory]
+        [InlineData("/jobability Provoke <t>", 1, 1)]
+        [InlineData("/jobability Provoke <t>", 0, 0)]
+        [InlineData("/jobability Berserk <me>", 1, 0)]
+        public void AfterAnUnnoticedFightActionsAreUsedOnlyWhenTheMonsterWasAttacked(string command, int usages, int uses)
         {
+            var pull = FindAbility();
+            pull.Command = command;
+            MockConfig.BattleLists["Pull"].Actions.Add(pull);
             ChooseTarget();
+            pull.Usages = usages;
             _target.IsDead = true;
 
             RunTwice();
 
-            Assert.Equal(new[] { "/jobability Berserk <me>" }, _commands.Sent);
+            Assert.Equal(uses, _commands.Sent.Count);
         }
 
         [Fact]
@@ -109,7 +124,7 @@ namespace EasyFarm.Tests.States
         public void AfterAPauseActionsAreOnlyUsedWhenTheFightGoesOn(bool isMonsterLeft, int uses)
         {
             ChooseTarget();
-            _target.Status = Status.Fighting;
+            _target.PartyClaim = true;
             Fight();
 
             _filters.Result = isMonsterLeft;

@@ -57,8 +57,8 @@ namespace EasyFarm.States
         public bool IsEndPending { get; set; }
 
         /// <summary>
-        ///     Whether there was a fight with the current target. It may only have been chosen, and then been claimed
-        ///     by someone else.
+        ///     Whether the player or the party was seen fighting the current target. It may only have been chosen, and
+        ///     then been claimed by someone else.
         /// </summary>
         public bool HasFought { get; set; }
 

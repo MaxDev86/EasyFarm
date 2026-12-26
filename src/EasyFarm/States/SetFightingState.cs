@@ -33,7 +33,9 @@ namespace EasyFarm.States
         {
             if (UnitFilters.MobFilter(EliteApi, Target, Config))
             {
-                if (Target.Status == Status.Fighting || EliteApi.Player.Status == Status.Fighting) Memory.HasFought = true;
+                // The status of the monster or the player alone may be about a fight with someone else.
+                if (Target.PartyClaim ||
+                    EliteApi.Player.Status == Status.Fighting && EliteApi.Target.ID == Target.Id) Memory.HasFought = true;
 
                 // Wait for a pull on this monster, also while it is on recast. Buffs, pulls for other monsters 
                 // and outdated commands never pull it. 
