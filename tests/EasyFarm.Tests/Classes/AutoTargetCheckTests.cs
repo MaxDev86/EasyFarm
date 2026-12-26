@@ -233,15 +233,54 @@ namespace EasyFarm.Tests.Classes
             Assert.Equal(1, Warnings);
         }
 
+        [Theory]
+        [InlineData(ChatStatus.Connected)]
+        [InlineData(ChatStatus.NotConnected)]
+        public void TheWarningIsShownUntilItIsTurnedOffOrDismissed(ChatStatus statusLater)
+        {
+            RunWithProgram(master =>
+            {
+                Assert.Empty(master.WarningText);
+                AppServices.SendChatStatus(ChatStatus.Connected);
+                AssertSent(Ask);
+                Assert.Equal(AutoTargetCheck.Warning, master.WarningText);
+
+                master.DismissWarningCommand.Execute(null);
+                Assert.Empty(master.WarningText);
+
+                master.Start();
+                AssertSent(Ask, Ask);
+                Assert.Equal(AutoTargetCheck.Warning, master.WarningText);
+
+                AppServices.SendChatStatus(statusLater);
+                master.TurnOffAutoTargetCommand.Execute(null);
+                AssertSent(statusLater == ChatStatus.Connected
+                    ? new[] { Ask, Ask, Ask, Off, Ask }
+                    : new[] { Ask, Ask, Off });
+                Assert.Empty(master.WarningText);
+                Assert.False(Config.Instance.TurnOffAutoTarget);
+            });
+        }
+
+        [Fact]
+        public void TheWarningEndsWithTheSession()
+        {
+            RunWithProgram(master =>
+            {
+                AppServices.SendChatStatus(ChatStatus.Connected);
+                AssertSent(Ask);
+                Assert.NotEmpty(master.WarningText);
+
+                Assert.True(ViewModelBase.CloseSession());
+                Assert.Empty(master.WarningText);
+            });
+        }
+
         [Fact]
         public void TheProgramChecksOnSelectionOnStartAndWhenTheOptionIsChecked()
         {
-            var master = new MasterViewModel(null);
-
-            try
+            RunWithProgram(master =>
             {
-                Assert.True(ViewModelBase.SetSession(_memory));
-                Session.Engine = new GameEngine(_memory, new FiniteStateMachine(_memory, new IState[0]));
                 AppServices.SendChatStatus(ChatStatus.Connecting);
                 AssertSent();
 
@@ -261,6 +300,18 @@ namespace EasyFarm.Tests.Classes
                 Assert.True(ViewModelBase.CloseSession());
                 AppServices.SendChatStatus(ChatStatus.Connected);
                 AssertSent(Ask, Ask, Ask, Off, Ask);
+            });
+        }
+
+        private void RunWithProgram(Action<MasterViewModel> test)
+        {
+            var master = new MasterViewModel(null);
+
+            try
+            {
+                Assert.True(ViewModelBase.SetSession(_memory));
+                Session.Engine = new GameEngine(_memory, new FiniteStateMachine(_memory, new IState[0]));
+                test(master);
             }
             finally
             {
