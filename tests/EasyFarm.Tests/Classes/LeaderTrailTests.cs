@@ -1,0 +1,193 @@
+using System.Linq;
+using EasyFarm.Classes;
+using EasyFarm.Tests.TestTypes.Mocks;
+using MemoryAPI;
+using MemoryAPI.Navigation;
+using Xunit;
+
+namespace EasyFarm.Tests.Classes
+{
+    public class LeaderTrailTests
+    {
+        private const int Slot = 1100;
+
+        private readonly MockEliteAPI _client = MockEliteAPI.Create();
+        private readonly MockNPC _leader = new MockNPC
+        {
+            Name = "Somebody", ServerID = 2, IsRendered = true, NPCType = NpcType.PC
+        };
+
+        private readonly LeaderTrail _sut;
+        private string _name = "somebody ";
+        private long _time;
+
+        public LeaderTrailTests()
+        {
+            _client.NPC.AddOrUpdateEntity(Slot, _leader);
+            _sut = new LeaderTrail(_client.AsMemoryApi(), () => _name, () => _time);
+        }
+
+        [Fact]
+        public void ThePathIsWalkedInTheOrderItWasTaken()
+        {
+            Record((10, 0), (12, 0), (12, 2), (14, 2));
+
+            Assert.Equal((10, 0), Next(8, 0));
+            Assert.Equal((12, 0), Next(10.5f, 0));
+            Assert.Equal((12, 2), Next(12, 0.5f));
+            Assert.Equal((14, 2), Next(12, 1.5f));
+            Assert.Null(Next(14, 2));
+            Assert.Equal(0, _sut.Count);
+        }
+
+        [Fact]
+        public void SmallMovesAndStandingStillAddNothing()
+        {
+            Record((10, 0), (10, 0), (10.5f, 0), (10.9f, 0), (11, 0));
+
+            Assert.Equal(2, _sut.Count);
+        }
+
+        [Fact]
+        public void ADetourThatLeadsBackIsLeftOut()
+        {
+            Record((2, 0), (4, 0), (6, 0), (6, 2), (4, 2), (2, 2), (0, 2), (0, 0.5f), (0, -2));
+
+            Assert.Equal((0, -2), Next(0, 0));
+        }
+
+        [Fact]
+        public void ACharacterWhoWasLedAwayJoinsAtTheClosestPoint()
+        {
+            Record((0, 0), (5, 0), (10, 0), (15, 0), (20, 0));
+
+            Assert.Equal((10, 0), Next(11, 6));
+        }
+
+        [Fact]
+        public void ThePointsOfAnotherFloorAreNotReachedFromBelow()
+        {
+            RecordAt(2, 0, 0);
+            RecordAt(4, 0, 0);
+            RecordAt(4, 5, 2);
+            RecordAt(0, 5, 0); // Right above the character.
+            RecordAt(-3, 5, 0);
+
+            Assert.Equal((2, 0), Next(0, 0));
+        }
+
+        [Fact]
+        public void TheNextPointIsReachedWhateverItsHeight()
+        {
+            RecordAt(1, 5, 0);
+            RecordAt(3, 5, 0);
+
+            Assert.Equal((3, 0), Next(0.5f, 0));
+        }
+
+        [Fact]
+        public void ThePathStaysWhenTheLeaderIsOutOfSight()
+        {
+            Record((5, 0), (7, 0));
+            _leader.IsRendered = false;
+            Record((50, 0));
+
+            Assert.Equal(2, _sut.Count);
+
+            // They come back close to where they left.
+            _leader.IsRendered = true;
+            _time += 1000;
+            Record((9, 0));
+            Assert.Equal(3, _sut.Count);
+        }
+
+        [Theory]
+        [InlineData("teleport")]
+        [InlineData("zone")]
+        [InlineData("name")]
+        [InlineData("nobody")]
+        public void AnOldPathIsForgotten(string reason)
+        {
+            Record((5, 0), (7, 0));
+            var expected = 1;
+
+            if (reason == "zone") _client.Player.Zone = (Zone)5;
+            if (reason == "name")
+            {
+                _name = "Another";
+                expected = 0;
+            }
+
+            if (reason == "nobody")
+            {
+                _name = "";
+                expected = 0;
+            }
+
+            Record(reason == "teleport" ? (30, 0) : (9, 0));
+
+            Assert.Equal(expected, _sut.Count);
+        }
+
+        [Fact]
+        public void AMissingLeaderIsNotSearchedForOnEveryReading()
+        {
+            _leader.IsRendered = false;
+            Record((5, 0));
+            _leader.IsRendered = true;
+            Record((5, 0));
+            Assert.Equal(0, _sut.Count);
+
+            _time += 1000;
+            Record((5, 0));
+            Assert.Equal(1, _sut.Count);
+        }
+
+        [Fact]
+        public void ALeaderWhoIsNotOnTheMapYetIsNotRecorded()
+        {
+            Record((0, 0));
+
+            Assert.Equal(0, _sut.Count);
+        }
+
+        [Theory]
+        [InlineData(5, 0, 7, 0, true)]
+        [InlineData(3, 0, 3, 3, false)] // Turns within reach.
+        [InlineData(1.5f, 0, 3, 0, false)] // Ends within reach.
+        public void ItIsKnownWhetherTheWayAheadIsStraight(float x1, float z1, float x2, float z2, bool expected)
+        {
+            Record((x1, z1), (x2, z2));
+
+            Assert.Equal(expected, _sut.IsStraightAhead(new Position()));
+        }
+
+        [Fact]
+        public void PointsCanBeSkipped()
+        {
+            Record((5, 0), (7, 0), (9, 0));
+
+            _sut.Skip(2);
+            Assert.Equal((9, 0), Next(8, 5));
+            _sut.Skip(2);
+            Assert.Equal(0, _sut.Count);
+        }
+
+        private (float, float)? Next(float x, float z)
+        {
+            var next = _sut.GetNextPosition(new Position { X = x, Z = z });
+            return next == null ? null : (next.X, next.Z);
+        }
+
+        private void Record(params (float X, float Z)[] positions)
+        {
+            foreach (var position in positions) RecordAt(position.X, 0, position.Z);
+        }
+
+        private void RecordAt(float x, float y, float z)
+        {
+            _leader.Position = new Position { X = x, Y = y, Z = z };
+            _sut.Record();
+        }
+    }
+}

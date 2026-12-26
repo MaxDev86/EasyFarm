@@ -21,14 +21,19 @@ using EasyFarm.Classes;
 using EasyFarm.UserSettings;
 using EasyFarm.ViewModels;
 using MemoryAPI;
+using MemoryAPI.Navigation;
 
 namespace EasyFarm.States
 {
     /// <summary>
-    ///     Walks after the player chosen in the Follow tab.
+    ///     Walks after the player chosen in the Follow tab, on the path they took.
     /// </summary>
     public class FollowState : AgentState
     {
+        /// <summary>How many points of the trail are given up when the character got stuck.</summary>
+        private const int SkippedPoints = 3;
+
+        private bool _isStuck;
         private string _missingPlayer;
         private DateTime _missingSince;
 
@@ -41,6 +46,11 @@ namespace EasyFarm.States
         ///     may still be being typed.
         /// </summary>
         public TimeSpan MissingDelay { get; set; } = TimeSpan.FromSeconds(3);
+
+        /// <summary>
+        ///     How long to walk before the other states have their turn, for example to react to a monster.
+        /// </summary>
+        public TimeSpan WalkTime { get; set; } = TimeSpan.FromSeconds(2);
 
         public override void Enter()
         {
@@ -77,11 +87,12 @@ namespace EasyFarm.States
             // Get the player specified in user settings. 
             var player = UnitService.GetUnitToFollow(name);
 
-            // If no player is nearby, return. 
+            // If no player is nearby, walk to where they were last seen. 
             if (player == null)
             {
-                ReportMissing(name);
-                return false;
+                var isTrailLeft = Memory.Trail.GetNextPosition(EliteApi.Player.Position) != null;
+                ReportMissing(name, isTrailLeft);
+                return isTrailLeft;
             }
 
             _missingPlayer = null;
@@ -89,20 +100,69 @@ namespace EasyFarm.States
             Report("following", name, $"Following {name}, who is {distance:0} yalms away");
 
             // If we're already close, no action needed. 
-            return distance > Config.FollowDistance;
+            if (distance > Config.FollowDistance) return true;
+
+            // The last steps still lead around corners, but do not repeat a walk around the character.
+            if (Memory.Trail.Count > 2 * Config.FollowDistance + 5) Memory.Trail.Clear();
+            return false;
         }
 
         public override void Run()
         {
-            // Get the player specified in user settings. 
-            var player = UnitService.GetUnitToFollow(Config.FollowedPlayer);
+            var start = EliteApi.Player.Position;
+            var end = DateTime.Now + WalkTime;
+            do
+            {
+                var player = UnitService.GetUnitToFollow(Config.FollowedPlayer);
+                if (player != null && DistanceTo(player) <= Config.FollowDistance)
+                {
+                    EliteApi.Navigator.Reset();
+                    return;
+                }
 
-            // The player may have left since the check.
-            if (player == null) return;
+                var position = EliteApi.Player.Position;
+                var next = Memory.Trail.GetNextPosition(position);
+                if (next == null)
+                {
+                    WalkStraightTo(player, end);
+                    return;
+                }
 
-            // Follow the player. 
+                // Points are reached regardless of small differences in height. Avoiding obstacles takes long
+                // looks for whether the character moves, which would make it run past the points.
+                EliteApi.Navigator.DistanceTolerance = LeaderTrail.Spacing;
+                EliteApi.Navigator.GotoWaypoint(
+                    new Position { X = next.X, Y = position.Y, Z = next.Z },
+                    _isStuck && Config.IsObjectAvoidanceEnabled,
+                    keepRunning: true,
+                    timeLimit: end - DateTime.Now);
+            } while (DateTime.Now < end);
+
+            var current = EliteApi.Player.Position;
+            _isStuck = Math.Abs(current.X - start.X) + Math.Abs(current.Z - start.Z) < 1;
+            if (_isStuck) Memory.Trail.Skip(SkippedPoints);
+
+            // Running on would lead off the trail at a corner, and past its end.
+            if (_isStuck || !Memory.Trail.IsStraightAhead(current)) EliteApi.Navigator.Reset();
+        }
+
+        public override void Exit()
+        {
+            EliteApi.Navigator.Reset();
+        }
+
+        /// <param name="player">Null when they are out of sight, and nothing is left to walk.</param>
+        /// <param name="end">When to stop walking, even if they were not reached.</param>
+        private void WalkStraightTo(IUnit player, DateTime end)
+        {
+            if (player == null)
+            {
+                EliteApi.Navigator.Reset();
+                return;
+            }
+
             EliteApi.Navigator.DistanceTolerance = Config.FollowDistance;
-            EliteApi.Navigator.GotoNPC(player.Id, Config.IsObjectAvoidanceEnabled);
+            EliteApi.Navigator.GotoNPC(player.Id, Config.IsObjectAvoidanceEnabled, end - DateTime.Now);
         }
 
         /// <summary>
@@ -118,7 +178,7 @@ namespace EasyFarm.States
                 Math.Pow(unit.PosZ - position.Z, 2));
         }
 
-        private void ReportMissing(string name)
+        private void ReportMissing(string name, bool isTrailLeft)
         {
             if (_missingPlayer != name)
             {
@@ -127,6 +187,12 @@ namespace EasyFarm.States
             }
 
             if (DateTime.Now - _missingSince < MissingDelay) return;
+            if (isTrailLeft)
+            {
+                Report("last seen", name, $"{name} is out of sight; walking to where they were last seen");
+                return;
+            }
+
             Report("missing", name, $"Cannot follow {name}: no such player nearby. Waiting for them.");
         }
 

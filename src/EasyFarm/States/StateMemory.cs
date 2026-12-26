@@ -33,6 +33,7 @@ namespace EasyFarm.States
             Executor = new Executor(eliteApi);
             UnitService = new UnitService(eliteApi);
             UnitFilters = new UnitFilters();
+            Trail = new LeaderTrail(eliteApi);
             Config = new ProxyConfig();
         }
 
@@ -74,6 +75,11 @@ namespace EasyFarm.States
         ///     What the Log tab last said about following; null when nothing was said since the bot was started.
         /// </summary>
         public string FollowReport { get; set; }
+
+        /// <summary>
+        ///     The path the followed player took.
+        /// </summary>
+        public LeaderTrail Trail { get; set; }
 
         public Executor Executor { get; set; }
 

@@ -26,6 +26,11 @@ namespace MemoryAPI
         /// <summary>Tells apart two entities that have the same id one after the other.</summary>
         int ServerID(int id);
 
+        /// <summary>
+        /// Reads the entity from the game again. What the other members return may otherwise be a moment old.
+        /// </summary>
+        void Refresh(int id);
+
         double Distance(int id);
         Position GetPosition(int id);
         short HPPCurrent(int id);

@@ -85,6 +85,7 @@ namespace MemoryAPI.Memory
         public class NavigationTools : INavigatorTools
         {
             private const double TooCloseDistance = 1.5;
+            private static readonly TimeSpan DefaultTimeLimit = TimeSpan.FromSeconds(5);
 
             private readonly EliteAPI _api;
             private readonly EntityCache _entities;
@@ -123,22 +124,23 @@ namespace MemoryAPI.Memory
                     Math.Pow(position.Z - player.Z, 2));
             }
 
-            public void GotoWaypoint(Position position, bool useObjectAvoidance, bool keepRunning)
+            public void GotoWaypoint(Position position, bool useObjectAvoidance, bool keepRunning, TimeSpan? timeLimit = null)
             {
                 if (!(DistanceTo(position) > DistanceTolerance)) return;
-                MoveForwardTowardsPosition(() => position, useObjectAvoidance);
+                MoveForwardTowardsPosition(() => position, useObjectAvoidance, timeLimit ?? DefaultTimeLimit);
                 if (!keepRunning) Reset();
             }
 
-            public bool GotoNPC(int id, bool useObjectAvoidance)
+            public bool GotoNPC(int id, bool useObjectAvoidance, TimeSpan? timeLimit = null)
             {
+                var end = DateTime.Now + timeLimit;
                 var entity = new TrackedEntity(_entities, id);
-                MoveForwardTowardsPosition(entity.FindPosition, useObjectAvoidance);
+                MoveForwardTowardsPosition(entity.FindPosition, useObjectAvoidance, timeLimit ?? DefaultTimeLimit);
 
                 var position = entity.FindPosition();
                 if (position != null)
                 {
-                    KeepOneYalmBack(entity, position);
+                    KeepOneYalmBack(entity, position, end ?? DateTime.Now + DefaultTimeLimit);
                     position = entity.FindPosition();
                     if (position != null) FaceHeading(position);
                 }
@@ -149,11 +151,13 @@ namespace MemoryAPI.Memory
 
             /// <param name="targetPosition">Asked again and again while moving. Null: there is nothing to walk to any more.</param>
             /// <param name="useObjectAvoidance"></param>
+            /// <param name="timeLimit"></param>
             private void MoveForwardTowardsPosition(
                 Func<Position> targetPosition,
-                bool useObjectAvoidance)
+                bool useObjectAvoidance,
+                TimeSpan timeLimit)
             {
-                DateTime duration = DateTime.Now.AddSeconds(5);
+                DateTime duration = DateTime.Now + timeLimit;
 
                 while (DateTime.Now < duration)
                 {
@@ -173,15 +177,15 @@ namespace MemoryAPI.Memory
             /// Where the entity was at first. Its current position would not do: a monster that comes after the
             /// character stays close, which would then back away until the time is up.
             /// </param>
-            private void KeepOneYalmBack(TrackedEntity entity, Position position)
+            /// <param name="end">When to give up.</param>
+            private void KeepOneYalmBack(TrackedEntity entity, Position position, DateTime end)
             {
-                if (DistanceTo(position) > TooCloseDistance) return;
+                if (DistanceTo(position) > TooCloseDistance || DateTime.Now >= end) return;
 
-                DateTime duration = DateTime.Now.AddSeconds(5);
                 _input.KeyDown(Keys.NUMPAD2);
 
                 while (entity.FindPosition() != null && DistanceTo(position) <= TooCloseDistance &&
-                       DateTime.Now < duration)
+                       DateTime.Now < end)
                 {
                     EnsureFirstPersonView();
                     FaceHeading(position);
@@ -295,6 +299,8 @@ namespace MemoryAPI.Memory
             }
 
             public int ServerID(int id) { return (int)_entities.Get(id).ServerID; }
+
+            public void Refresh(int id) { _entities.Refresh(id); }
 
             public int ClaimedID(int id) { return (int)_entities.Get(id).ClaimID; }
 

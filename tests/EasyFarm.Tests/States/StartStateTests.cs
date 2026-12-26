@@ -197,11 +197,11 @@ namespace EasyFarm.Tests.States
             {
             }
 
-            public void GotoWaypoint(Position position, bool useObjectAvoidance, bool keepRunning)
+            public void GotoWaypoint(Position position, bool useObjectAvoidance, bool keepRunning, System.TimeSpan? timeLimit = null)
             {
             }
 
-            public bool GotoNPC(int ID, bool useObjectAvoidance)
+            public bool GotoNPC(int ID, bool useObjectAvoidance, System.TimeSpan? timeLimit = null)
             {
                 Entries.Add("go to " + ID);
                 return true;

@@ -32,9 +32,13 @@ namespace EasyFarm.Classes
         private CancellationTokenSource _tokenSource;
         private Task _task;
         private readonly PlayerMovementTracker _movementTracker;
+        private readonly LeaderTrail _trail;
 
-        public PlayerMonitor(IMemoryAPI memory)
+        /// <param name="memory"></param>
+        /// <param name="trail">Recorded as well, unless it is null.</param>
+        public PlayerMonitor(IMemoryAPI memory, LeaderTrail trail = null)
         {
+            _trail = trail;
             _movementTracker = new PlayerMovementTracker(memory);
         }
 
@@ -78,6 +82,15 @@ namespace EasyFarm.Classes
                     // behind; positions are readable again on a later pass.
                     Player.Instance.IsMoving = false;
                     Logger.Log(new LogEntry(LoggingEventType.Debug, "Player position unavailable", ex));
+                }
+
+                try
+                {
+                    _trail?.Record();
+                }
+                catch (Exception ex)
+                {
+                    Logger.Log(new LogEntry(LoggingEventType.Debug, "The followed player's position is unavailable", ex));
                 }
 
                 TimeWaiter.Pause(100);

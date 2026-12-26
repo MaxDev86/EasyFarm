@@ -28,6 +28,9 @@ These are covered by automated tests only.
   use the wrong order.
 
 ## Planned features
+- Follow a player across a zone line; the character stops where the player was last seen, just before the line.
+  First try running on in the same direction when the player was running as they disappeared; somebody who
+  warps stands still. If that is not reliable, let the addon on the player's client report it.
 - More farming modes (FoV, GoV, Dynamis)
 - Detection avoidance
 - Inventory control

@@ -102,12 +102,17 @@ namespace EasyFarm.Tests.TestTypes.Mocks
     {
         public double DistanceTolerance { get; set; }
         public bool IsRunning { get; set; }
+        public bool IsAvoidingObstacles { get; private set; }
+        public List<System.TimeSpan?> TimeLimits { get; } = new List<System.TimeSpan?>();
 
         /// <summary>What was walked to: positions and ids.</summary>
         public List<object> Destinations { get; } = new List<object>();
 
         /// <summary>Happens while the character walks to a unit.</summary>
         public System.Action OnGotoNPC { get; set; }
+
+        /// <summary>Happens while the character walks to a position.</summary>
+        public System.Action<Position> OnGotoWaypoint { get; set; }
 
         /// <summary>Whether the unit walked to leaves, and another one takes its id.</summary>
         public bool IsUnitReplaced { get; set; }
@@ -119,14 +124,19 @@ namespace EasyFarm.Tests.TestTypes.Mocks
             TurnCount++;
         }
 
-        public void GotoWaypoint(Position position, bool useObjectAvoidance, bool keepRunning)
+        public void GotoWaypoint(Position position, bool useObjectAvoidance, bool keepRunning, System.TimeSpan? timeLimit = null)
         {
             Destinations.Add(position);
+            IsRunning = keepRunning;
+            IsAvoidingObstacles = useObjectAvoidance;
+            TimeLimits.Add(timeLimit);
+            OnGotoWaypoint?.Invoke(position);
         }
 
-        public bool GotoNPC(int ID, bool useObjectAvoidance)
+        public bool GotoNPC(int ID, bool useObjectAvoidance, System.TimeSpan? timeLimit = null)
         {
             Destinations.Add(ID);
+            TimeLimits.Add(timeLimit);
             OnGotoNPC?.Invoke();
             return !IsUnitReplaced;
         }
@@ -179,6 +189,10 @@ namespace EasyFarm.Tests.TestTypes.Mocks
         }
 
         public Dictionary<int, MockNPC> Entities { get; set; } = new Dictionary<int, MockNPC>();
+
+        public void Refresh(int id)
+        {
+        }
 
         public int ServerID(int id)
         {

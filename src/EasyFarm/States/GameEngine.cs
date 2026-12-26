@@ -58,7 +58,7 @@ namespace EasyFarm.States
         {
             _fface = fface;
             _stateMachine = stateMachine;
-            _playerMonitor = new PlayerMonitor(fface);
+            _playerMonitor = new PlayerMonitor(fface, stateMachine.Trail);
         }
 
         /// <summary>
