@@ -70,6 +70,7 @@ namespace EasyFarm.ViewModels
             AppServices.RegisterEvent<Events.TitleEvent>(this, e => MainWindowTitle = e.Message);
             AppServices.RegisterEvent<Events.StatusBarEvent>(this, e => StatusBarText = e.Message);
             AppServices.RegisterEvent<Events.ChatStatusEvent>(this, e => ShowChatStatus(e.Status));
+            AppServices.RegisterEvent<Events.AutoTargetEvent>(this, e => WarningText = e.IsOn ? AutoTargetCheck.Warning : "");
             AppServices.RegisterEvent<Events.PauseEvent>(this, x => StopEngine());
             AppServices.RegisterEvent<Events.ResumeEvent>(this, x => StartEngine());
             AppServices.RegisterEvent<Events.ConfigLoadedEvent>(this, x => OnPropertyChanged(nameof(MinimizeToTray)));
@@ -78,6 +79,8 @@ namespace EasyFarm.ViewModels
             ExitCommand = new RelayCommand(Exit);
             SaveCommand = new RelayCommand(Save);
             LoadCommand = new RelayCommand(Load);
+            TurnOffAutoTargetCommand = new RelayCommand(() => AutoTargetCheck?.TurnOff());
+            DismissWarningCommand = new RelayCommand(() => WarningText = "");
             SelectProcessCommand = new AsyncRelayCommand(SelectProcess);
         }
 
@@ -95,6 +98,17 @@ namespace EasyFarm.ViewModels
         {
             get { return _statusBarText; }
             set { SetProperty(ref _statusBarText, value); }
+        }
+
+        private string _warningText = "";
+
+        /// <summary>
+        ///     The text of the bar at the top of the window; without a text there is no bar.
+        /// </summary>
+        public string WarningText
+        {
+            get { return _warningText; }
+            set { SetProperty(ref _warningText, value); }
         }
 
         private string _chatStatusText = "";
@@ -137,6 +151,8 @@ namespace EasyFarm.ViewModels
 
         private void ShowChatStatus(ChatStatus status)
         {
+            AutoTargetCheck?.OnChatStatusChanged(status);
+
             switch (status)
             {
                 case ChatStatus.Connecting:
@@ -187,6 +203,16 @@ namespace EasyFarm.ViewModels
         public RelayCommand LoadCommand { get; set; }
 
         /// <summary>
+        ///     Command to turn off the game's auto-target feature.
+        /// </summary>
+        public ICommand TurnOffAutoTargetCommand { get; }
+
+        /// <summary>
+        ///     Command to hide the warning until the next one.
+        /// </summary>
+        public ICommand DismissWarningCommand { get; }
+
+        /// <summary>
         ///     Binding for selecting a PlayOnline process.
         /// </summary>
         public IAsyncRelayCommand SelectProcessCommand { get; set; }
@@ -220,6 +246,9 @@ namespace EasyFarm.ViewModels
             LogViewModel.Write("Bot now running");
             AppServices.InformUser("Program running.");
             StartPauseHeader = "P_ause";
+
+            // It may have been turned on since the character was selected.
+            AutoTargetCheck?.Request();
         }
 
         private void StopEngine()

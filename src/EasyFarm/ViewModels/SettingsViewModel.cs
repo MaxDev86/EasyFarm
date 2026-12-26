@@ -123,6 +123,16 @@ namespace EasyFarm.ViewModels
             }
         }
 
+        public bool TurnOffAutoTarget
+        {
+            get { return Config.Instance.TurnOffAutoTarget; }
+            set
+            {
+                SetProperty(ref Config.Instance.TurnOffAutoTarget, value);
+                if (value) AutoTargetCheck?.Request();
+            }
+        }
+
         public int TrustPartySize
         {
             get { return Config.Instance.TrustPartySize; }
@@ -144,6 +154,7 @@ namespace EasyFarm.ViewModels
             ShouldApproach = true;
             ShouldEngage = true;
             HomePointOnDeath = false;
+            TurnOffAutoTarget = false;
             TrustPartySize = Constants.TrustPartySize;
             AppServices.InformUser("Defaults have been restored.");
         }        

@@ -19,6 +19,11 @@ Existing `.eup` settings and `.ewl` routes still load.
 - Actions can be dragged to change their order or to move them to another list, with all their
   settings. Alt+Up and Alt+Down change the order too. Only trusts can be moved to
   the Trusts list.
+- When a character is selected and when the bot is started, EasyFarm checks whether the in-game
+  auto-target feature is on, which may make the character fight another monster than the bot chose, and
+  warns in a bar at the top of the window, which can also turn it off. This needs the addon and the English game client.
+- "Turn Off Auto-Target" in the Settings tab turns that feature off instead of only warning. It also
+  works without the addon.
 
 ### Changed
 - The repository uses the same layout as Cure Please and VanaScope: `src/` for the

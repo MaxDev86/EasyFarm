@@ -55,6 +55,11 @@ namespace EasyFarm.Classes
             PublishEvent(new Events.ChatStatusEvent { Status = status });
         }
 
+        public static void SendAutoTarget(bool isOn)
+        {
+            PublishEvent(new Events.AutoTargetEvent { IsOn = isOn });
+        }
+
         public static void SendPauseEvent()
         {
             PublishEvent(new Events.PauseEvent());

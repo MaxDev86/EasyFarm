@@ -100,7 +100,7 @@ The tests do not need the game.
 1. Click the Reset Character button. 
 
 ##### Why is the program not targeting mobs correctly or not at all?
-* Try turning off the in-game auto target feature.
+* Turn off the in-game auto-target feature with `/autotarget off`, or check Turn Off Auto-Target under Battle Settings in the Settings tab. With the addon connected, a yellow bar at the top of the window warns when it is on.
 
 ##### Why does the view switch to first person?
 * EasyFarm steers in first person, where the character runs in the direction it faces. It stays in first person when it stops; press numpad 5 to switch back.
