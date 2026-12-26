@@ -6,7 +6,8 @@ Meaningful changes, newest first. Planned work is in [TODO.md](TODO.md).
 
 ### Changed
 - The character follows a player on the path they took, around corners and obstacles, instead of in a straight
-  line. The path is recorded during fights too, and leads to where the player was last seen.
+  line. The path is recorded during fights and before the bot is started too, and leads to where the player was
+  last seen.
 - While a player to follow is set, the route is not walked, and only monsters within the Wander Distance
   of that player are attacked, besides those already fighting the character. The Log tab says whom the bot
   follows, or why it does not. A route that is too far away no longer prevents the bot from starting then.

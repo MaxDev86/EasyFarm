@@ -46,9 +46,9 @@ namespace EasyFarm.States
         public bool IsWorking;
 
         /// <summary>
-        ///     Whether the bot was stopped and its threads have ended. Does not wait for them.
+        ///     Whether the bot was stopped and its thread has ended. Does not wait for it.
         /// </summary>
-        public bool HasStopped => !IsWorking && _stateMachine.HasEnded && _playerMonitor.HasEnded;
+        public bool HasStopped => !IsWorking && _stateMachine.HasEnded;
 
         public GameEngine(IMemoryAPI fface) : this(fface, new FiniteStateMachine(fface))
         {
@@ -58,7 +58,16 @@ namespace EasyFarm.States
         {
             _fface = fface;
             _stateMachine = stateMachine;
-            _playerMonitor = new PlayerMonitor(fface, stateMachine.Trail);
+            _playerMonitor = new PlayerMonitor(fface, stateMachine.Trail, () => !IsWorking);
+        }
+
+        /// <summary>
+        ///     Starts recording the path of the followed player, so that it is known once the bot is started. Goes on
+        ///     while the bot is paused, until <see cref="Close"/>.
+        /// </summary>
+        public void Watch()
+        {
+            _playerMonitor.Start();
         }
 
         /// <summary>
@@ -74,15 +83,13 @@ namespace EasyFarm.States
             if (isPathReachable)
             {
                 // A run that is still ending could otherwise stop the new one.
-                if (!Stop())
+                if (!Stop() || !_playerMonitor.Start())
                 {
                     AppServices.InformUser("Still stopping. Please try again in a moment.");
                     return false;
                 }
 
                 IsWorking = true;
-                // The machine may stop the engine right away, which must include the monitor.
-                _playerMonitor.Start();
                 _stateMachine.Start();
                 return true;
             }
@@ -92,15 +99,23 @@ namespace EasyFarm.States
         }
 
         /// <summary>
-        ///     Stop the bot from going any further and wait for its threads to end.
+        ///     Stop the bot from going any further and wait for its thread to end. The path of the followed player is
+        ///     still recorded.
         /// </summary>
-        /// <returns>True when nothing uses the game any more, false when a thread is still ending.</returns>
+        /// <returns>False when the thread is still ending.</returns>
         public bool Stop()
         {
             IsWorking = false;
-            var hasMachineEnded = _stateMachine.Stop();
-            var hasMonitorEnded = _playerMonitor.Stop();
-            return hasMachineEnded && hasMonitorEnded;
+            return _stateMachine.Stop();
+        }
+
+        /// <summary>
+        ///     Stop the bot and everything else that uses the game.
+        /// </summary>
+        /// <returns>True when nothing uses the game any more, false when a thread is still ending.</returns>
+        public bool Close()
+        {
+            return Stop() && _playerMonitor.Stop();
         }
     }
 }

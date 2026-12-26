@@ -20,6 +20,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using EasyFarm.Logging;
 using EasyFarm.States;
+using EasyFarm.UserSettings;
 using MemoryAPI;
 
 namespace EasyFarm.Classes
@@ -33,24 +34,27 @@ namespace EasyFarm.Classes
         private Task _task;
         private readonly PlayerMovementTracker _movementTracker;
         private readonly LeaderTrail _trail;
+        private readonly Func<bool> _isPaused;
+        private bool _isPositionMissing;
+        private bool _isLeaderMissing;
 
         /// <param name="memory"></param>
         /// <param name="trail">Recorded as well, unless it is null.</param>
-        public PlayerMonitor(IMemoryAPI memory, LeaderTrail trail = null)
+        /// <param name="isPaused">Whether nobody walks the trail at the moment; by default somebody always does.</param>
+        public PlayerMonitor(IMemoryAPI memory, LeaderTrail trail = null, Func<bool> isPaused = null)
         {
             _trail = trail;
+            _isPaused = isPaused ?? (() => false);
             _movementTracker = new PlayerMovementTracker(memory);
         }
 
-        /// <summary>Whether no run is going on, not even one that is still ending. Does not wait.</summary>
-        public bool HasEnded => _task?.IsCompleted != false;
-
         /// <summary>
-        /// Starts monitoring once the previous run has ended.
+        /// Starts monitoring once the previous run has ended. A run that was not stopped just goes on.
         /// </summary>
         /// <returns>False when the previous run is still going, in which case nothing is started.</returns>
         public bool Start()
         {
+            if (_task?.IsCompleted == false && !_tokenSource.IsCancellationRequested) return true;
             if (!Stop()) return false;
             _tokenSource = new CancellationTokenSource();
             var token = _tokenSource.Token;
@@ -75,22 +79,28 @@ namespace EasyFarm.Classes
                 try
                 {
                     _movementTracker.RunComponent();
+                    _isPositionMissing = false;
                 }
                 catch (Exception ex)
                 {
                     // Casting waits for the player to stand still, so never leave a stale "moving"
                     // behind; positions are readable again on a later pass.
                     Player.Instance.IsMoving = false;
-                    Logger.Log(new LogEntry(LoggingEventType.Debug, "Player position unavailable", ex));
+                    // Once is enough: the character may stay logged out for hours.
+                    if (!_isPositionMissing) Logger.Log(new LogEntry(LoggingEventType.Debug, "Player position unavailable", ex));
+                    _isPositionMissing = true;
                 }
 
                 try
                 {
                     _trail?.Record();
+                    if (_isPaused()) _trail?.Trim(Config.Instance.FollowDistance);
+                    _isLeaderMissing = false;
                 }
                 catch (Exception ex)
                 {
-                    Logger.Log(new LogEntry(LoggingEventType.Debug, "The followed player's position is unavailable", ex));
+                    if (!_isLeaderMissing) Logger.Log(new LogEntry(LoggingEventType.Debug, "The followed player's position is unavailable", ex));
+                    _isLeaderMissing = true;
                 }
 
                 TimeWaiter.Pause(100);

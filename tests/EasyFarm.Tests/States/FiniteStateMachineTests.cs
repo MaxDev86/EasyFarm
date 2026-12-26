@@ -225,7 +225,7 @@ namespace EasyFarm.Tests.States
             }
             finally
             {
-                Assert.True(sut.Stop());
+                Assert.True(sut.Close());
                 Config.Instance = previous;
             }
         }
