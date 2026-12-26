@@ -205,6 +205,12 @@ namespace EasyFarm.States
                     BeginCleanup();
                 }
             }
+            catch (Exception ex) when (token.IsCancellationRequested &&
+                                       (ex is OperationCanceledException || ex is ThreadInterruptedException))
+            {
+                // The normal way to stop, so without a stack trace that looks like an error.
+                Logger.Log(new LogEntry(LoggingEventType.Information, "FSM thread stopped"));
+            }
             catch (ThreadInterruptedException ex)
             {
                 Logger.Log(new LogEntry(LoggingEventType.Information, "FSM thread interrupted", ex));
