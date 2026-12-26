@@ -9,6 +9,10 @@ using Xunit;
 
 namespace EasyFarm.Tests.States
 {
+    /// <summary>
+    /// Reads the log, to which tests that run at the same time would write.
+    /// </summary>
+    [Collection("Session")]
     public class StartEngineStateTests : AbstractTestBase
     {
         [Fact]
