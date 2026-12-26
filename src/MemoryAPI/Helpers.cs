@@ -66,6 +66,17 @@ namespace MemoryAPI
             }
         }
 
+        /// <summary>
+        /// Whether the game shows the entity. One that left can keep its slot, name, server ID and last position,
+        /// and only stops being shown.
+        /// </summary>
+        /// Author: SG1234567
+        /// https://github.com/SG1234567
+        public static bool IsRendered(EliteAPI.EntityEntry entity)
+        {
+            return (entity.Render0000 & 0x200) == 0x200;
+        }
+
         public static NpcType GetNpcType(EliteAPI.EntityEntry entity)
         {
             if (entity.WarpPointer == 0) return NpcType.InanimateObject;

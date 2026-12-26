@@ -319,11 +319,9 @@ namespace MemoryAPI.Memory
             /// </summary>
             /// <param name="id"></param>
             /// <returns></returns>
-            /// Author: SG1234567
-            /// https://github.com/SG1234567
             public bool IsRendered(int id)
             {
-                return (_entities.Get(id).Render0000 & 0x200) == 0x200;
+                return Helpers.IsRendered(_entities.Get(id));
             }
 
             public string Name(int id) { return _entities.Get(id).Name ?? string.Empty; }

@@ -6,8 +6,9 @@ namespace MemoryAPI.Memory
     /// The entity that was in a slot of the client's entity array at first.
     /// </summary>
     /// <remarks>
-    /// When it leaves, its slot reads as zeros or belongs to another entity. Walking to that position would send
-    /// the character towards the map's origin, or after someone else.
+    /// When it leaves, its slot reads as zeros, belongs to another entity, or keeps the last position without being
+    /// shown any more. Walking to that position would send the character towards the map's origin, after someone
+    /// else, or to where nobody is.
     /// </remarks>
     public class TrackedEntity
     {
@@ -26,7 +27,7 @@ namespace MemoryAPI.Memory
         public Position FindPosition()
         {
             var entity = _entities.Refresh(_index);
-            if (entity.ServerID == 0 || entity.ServerID != _serverId) return null;
+            if (entity.ServerID == 0 || entity.ServerID != _serverId || !Helpers.IsRendered(entity)) return null;
             return Helpers.ToPosition(entity.X, entity.Y, entity.Z, entity.H);
         }
     }

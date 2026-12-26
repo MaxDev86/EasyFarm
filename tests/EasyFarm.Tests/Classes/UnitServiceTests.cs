@@ -48,6 +48,15 @@ namespace EasyFarm.Tests.Classes
             Assert.Equal(expected, new UnitService(client.AsMemoryApi()).GetUnitToFollow(name)?.Id);
         }
 
+        [Fact]
+        public void APlayerWhoIsNoLongerShownIsNotFollowed()
+        {
+            var client = MockEliteAPI.Create();
+            client.NPC.AddOrUpdateEntity(5, CreatePlayer("Somebody", 2, isRendered: false));
+
+            Assert.Null(new UnitService(client.AsMemoryApi()).GetUnitToFollow("Somebody"));
+        }
+
         private static MockNPC CreatePlayer(string name, int serverId, bool isRendered = true)
         {
             return new MockNPC { Name = name, ServerID = serverId, IsRendered = isRendered, NPCType = NpcType.PC };

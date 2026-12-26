@@ -6,9 +6,7 @@ Planned work. Finished items move to [CHANGELOG.md](CHANGELOG.md).
 These are covered by automated tests only.
 - Set Trust Party Size lower than the number of trusts in the list; only that many should be summoned.
 - Follow a player who zones or logs out while the character is running after them; the character should
-  stop instead of running on in another direction.
-- Follow a player with a route loaded and monsters around; the character should stay near the player, fight
-  only there, and the Log tab should say whom it follows.
+  stop, and the Log tab should say that the player cannot be followed.
 - Close one of two EasyFarm windows that use the same character; the addon should stay loaded.
 - Record a route; switch characters, or clear or load a route, while recording.
 - Use an offensive Start action, with another monster selected in the game; it should be used on the

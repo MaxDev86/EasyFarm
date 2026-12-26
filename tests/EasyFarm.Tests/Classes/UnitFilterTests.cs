@@ -109,7 +109,7 @@ namespace EasyFarm.Tests.Classes
             config.AggroFilter = true;
             // The route is not walked meanwhile, so being far away from it does not matter.
             config.Route.Waypoints.Add(new Position { X = 500, Z = 500 });
-            mockApi.NPC.AddOrUpdateEntity(5, new MockNPC { Name = "Somebody", ServerID = 2, NPCType = NpcType.PC, PosX = 100 });
+            mockApi.NPC.AddOrUpdateEntity(5, new MockNPC { Name = "Somebody", ServerID = 2, IsRendered = true, NPCType = NpcType.PC, PosX = 100 });
             mob.PosX = 100 + distance;
             mob.HasAggroed = hasAggroed;
             mob.MyClaim = isMine;

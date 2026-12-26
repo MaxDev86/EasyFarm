@@ -90,12 +90,11 @@ namespace EasyFarm.Classes
             name = name?.Trim();
             if (string.IsNullOrEmpty(name)) return null;
 
-            // Entities that left may still be listed under their name, without a server ID or no longer rendered.
+            // Players who left can stay listed with their name, server ID and last position, but are not rendered.
             return Units
                 .Where(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase))
-                .Where(x => x.ServerId != 0 && x.ServerId != _fface.Player.ID)
-                .OrderByDescending(x => x.IsRendered)
-                .ThenByDescending(x => x.NpcType == NpcType.PC)
+                .Where(x => x.IsRendered && x.ServerId != 0 && x.ServerId != _fface.Player.ID)
+                .OrderByDescending(x => x.NpcType == NpcType.PC)
                 .FirstOrDefault();
         }
     }

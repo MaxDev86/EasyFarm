@@ -7,16 +7,18 @@ namespace EasyFarm.Tests.Memory
 {
     public class TrackedEntityTests
     {
+        private const uint Rendered = 0x200;
+
         private readonly Dictionary<int, EliteAPI.EntityEntry> _slots = new Dictionary<int, EliteAPI.EntityEntry>();
 
         [Fact]
         public void AnEntityIsFollowedWhileItMoves()
         {
-            _slots[5] = new EliteAPI.EntityEntry { ServerID = 100, X = 1, Z = 2 };
+            _slots[5] = new EliteAPI.EntityEntry { ServerID = 100, Render0000 = Rendered, X = 1, Z = 2 };
             var sut = CreateSut();
             Assert.Equal(1, sut.FindPosition().X);
 
-            Replace(new EliteAPI.EntityEntry { ServerID = 100, X = 3, Z = 2 });
+            Replace(new EliteAPI.EntityEntry { ServerID = 100, Render0000 = Rendered, X = 3, Z = 2 });
 
             Assert.Equal(3, sut.FindPosition().X);
         }
@@ -26,10 +28,22 @@ namespace EasyFarm.Tests.Memory
         [InlineData(200u)] // Another one took the slot.
         public void AnEntityThatLeftHasNoPosition(uint serverId)
         {
-            _slots[5] = new EliteAPI.EntityEntry { ServerID = 100, X = 1, Z = 2 };
+            _slots[5] = new EliteAPI.EntityEntry { ServerID = 100, Render0000 = Rendered, X = 1, Z = 2 };
             var sut = CreateSut();
 
-            Replace(new EliteAPI.EntityEntry { ServerID = serverId });
+            Replace(new EliteAPI.EntityEntry { ServerID = serverId, Render0000 = Rendered });
+
+            Assert.Null(sut.FindPosition());
+        }
+
+        [Fact]
+        public void APlayerWhoWarpedAwayHasNoPosition()
+        {
+            _slots[5] = new EliteAPI.EntityEntry { ServerID = 100, Render0000 = Rendered, X = 1, Z = 2 };
+            var sut = CreateSut();
+
+            // Everything else stays as it was.
+            Replace(new EliteAPI.EntityEntry { ServerID = 100, X = 1, Z = 2 });
 
             Assert.Null(sut.FindPosition());
         }
