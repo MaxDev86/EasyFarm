@@ -18,6 +18,9 @@ These are covered by automated tests only.
   targets are found there.
 
 ## Planned features
+- Copy lines from the Log tab
+- Save the Log tab's lines to the log file as well, and keep more than the last three older
+  files (for example 14)
 - More farming modes (FoV, GoV, Dynamis)
 - Detection avoidance
 - Inventory control
