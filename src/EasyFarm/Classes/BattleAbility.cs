@@ -20,6 +20,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Xml.Serialization;
@@ -494,16 +495,33 @@ namespace EasyFarm.Classes
             set { SetProperty(ref _tpCost, value); }
         }
 
+        /// <summary>
+        ///     What is sent to the game. Always ends with the chosen <see cref="TargetType"/>.
+        /// </summary>
         public string Command
         {
             get { return _command; }
-            set { SetProperty(ref _command, value); }
+            set { SetProperty(ref _command, WithTarget(value, TargetType)); }
         }
 
+        /// <summary>
+        ///     Who the move is used on. Changing it changes the <see cref="Command"/>; unknown keeps it as it is.
+        /// </summary>
         public TargetType TargetType
         {
             get { return _targetType; }
-            set { SetProperty(ref _targetType, value); }
+            set
+            {
+                // Both setters apply it, as a profile may list the two in any order.
+                if (SetProperty(ref _targetType, value)) Command = _command;
+            }
+        }
+
+        private static string WithTarget(string command, TargetType target)
+        {
+            if (command == null) return null;
+            if (target != TargetType.Self && target != TargetType.Enemy) return command;
+            return Regex.Replace(command, "<(me|t)>$", target == TargetType.Self ? "<me>" : "<t>");
         }
 
         [JsonIgnore]

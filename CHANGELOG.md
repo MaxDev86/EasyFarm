@@ -34,6 +34,8 @@ Existing `.eup` settings and `.ewl` routes still load.
 - Logs are written with Serilog instead of NLog, to one file per day in the `logs` folder next
   to the program. The newest 14 are kept. `NLog.config` and older `log*.txt` files are no
   longer used and can be deleted.
+- The target chosen next to an action's name is used; before, only Auto-Fill decided it. Cure
+  spells can be set to Enemy, for example to damage undead.
 
 ### Fixed
 - A spell that cannot start, for example because it was not learned, no longer freezes the bot
