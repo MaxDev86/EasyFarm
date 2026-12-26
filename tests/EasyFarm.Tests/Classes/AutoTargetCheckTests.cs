@@ -17,7 +17,7 @@
 // ///////////////////////////////////////////////////////////////////
 using System;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using EasyFarm.Classes;
@@ -45,7 +45,7 @@ namespace EasyFarm.Tests.Classes
         private const int SayMode = 1;
 
         /// <summary>Long enough for a check that should not run to show itself.</summary>
-        private const int QuietMilliseconds = 100;
+        private const int QuietMilliseconds = 200;
 
         private readonly Game _game = new Game();
         private readonly MockEliteAPIAdapter _memory;
@@ -66,6 +66,7 @@ namespace EasyFarm.Tests.Classes
             _sut = new AutoTargetCheck(_memory)
             {
                 AnswerTimeout = TimeSpan.FromMilliseconds(200),
+                SettleTime = TimeSpan.FromMilliseconds(200),
                 RetryInterval = TimeSpan.FromMilliseconds(20)
             };
         }
@@ -146,20 +147,42 @@ namespace EasyFarm.Tests.Classes
             if (isOptionChecked) _sut.Request();
             else _sut.TurnOff();
 
-            AssertSent(Ask, Off, Ask);
+            AssertSent(Ask, Off);
             Assert.False(_game.IsOn);
         }
 
-        [Fact]
-        public void ALateAnswerFromBeforeItWasTurnedOffDoesNotWarn()
+        [Theory]
+        [InlineData("Auto-target: ON.", "Auto-target: OFF.")]
+        [InlineData("Auto-target: OFF.", "Auto-target: ON.")]
+        public void AnAnswerToAnEarlierQuestionDoesNotWarnAfterItWasTurnedOff(string first, string second)
         {
-            Config.Instance.TurnOffAutoTarget = true;
-            var answers = new Queue<string>(new[] { "Auto-target: ON.", "Auto-target: OFF." });
-            _game.Answer = _ => answers.Dequeue();
+            _game.Answer = _ =>
+            {
+                _game.Write(first);
+                return second;
+            };
+            _sut.OnChatStatusChanged(ChatStatus.Connected);
+            _sut.TurnOff();
 
-            Connect();
+            _sut.Begin();
 
-            AssertSent(Off, Ask, Off, Ask);
+            AssertSent(Off);
+            Assert.Equal(0, Warnings);
+        }
+
+        [Fact]
+        public void TheGameIsNotAskedRightAfterItWasTurnedOff()
+        {
+            _game.IsSlowToChange = true;
+            _sut.OnChatStatusChanged(ChatStatus.Connected);
+            _sut.TurnOff();
+            _sut.Begin();
+            SpinWait.SpinUntil(() => _game.Sent.Count == 1, 5000);
+
+            // As when Start is clicked next.
+            _sut.Request();
+
+            AssertSent(Off, Ask);
             Assert.Equal(0, Warnings);
         }
 
@@ -171,7 +194,7 @@ namespace EasyFarm.Tests.Classes
 
             Connect();
 
-            AssertSent(Off, Ask, Off, Ask);
+            AssertSent(Off, Ask, Off);
             Assert.Equal(1, Warnings);
         }
 
@@ -203,7 +226,7 @@ namespace EasyFarm.Tests.Classes
 
             _sut.OnChatStatusChanged(ChatStatus.Connected);
 
-            AssertSent(Off, Ask, Off, Ask);
+            AssertSent(Off, Ask, Off);
             Assert.False(_game.IsOn);
             Assert.Equal(0, Warnings);
         }
@@ -240,7 +263,7 @@ namespace EasyFarm.Tests.Classes
             // As when they are loaded.
             Config.Instance.TurnOffAutoTarget = true;
             _sut.Begin();
-            AssertSent(Off, Ask);
+            AssertSent(Off);
         }
 
         [Fact]
@@ -298,11 +321,11 @@ namespace EasyFarm.Tests.Classes
         }
 
         [Theory]
-        [InlineData(ChatStatus.Connected, new[] { Off, Ask })]
-        [InlineData(ChatStatus.NotConnected, new[] { Off })]
-        [InlineData(ChatStatus.Connecting, new[] { Off })]
-        [InlineData(ChatStatus.Reconnecting, new[] { Off })]
-        public void ARequestToTurnItOffIsNotLostWhenTheGameIsBusy(ChatStatus status, string[] expected)
+        [InlineData(ChatStatus.Connected)]
+        [InlineData(ChatStatus.NotConnected)]
+        [InlineData(ChatStatus.Connecting)]
+        [InlineData(ChatStatus.Reconnecting)]
+        public void ARequestToTurnItOffIsNotLostWhenTheGameIsBusy(ChatStatus status)
         {
             _game.Refusals = 2;
             _sut.OnChatStatusChanged(status);
@@ -310,7 +333,7 @@ namespace EasyFarm.Tests.Classes
 
             _sut.Begin();
 
-            AssertSent(expected);
+            AssertSent(Off);
             Assert.False(_game.IsOn);
         }
 
@@ -349,9 +372,7 @@ namespace EasyFarm.Tests.Classes
 
                 AppServices.SendChatStatus(statusLater);
                 master.TurnOffAutoTargetCommand.Execute(null);
-                AssertSent(statusLater == ChatStatus.Connected
-                    ? new[] { Ask, Ask, Off, Ask }
-                    : new[] { Ask, Ask, Off });
+                AssertSent(Ask, Ask, Off);
                 Assert.Empty(master.WarningText);
                 Assert.False(Config.Instance.TurnOffAutoTarget);
             });
@@ -389,12 +410,12 @@ namespace EasyFarm.Tests.Classes
                 Assert.Equal(2, Warnings);
 
                 new SettingsViewModel().TurnOffAutoTarget = true;
-                AssertSent(Ask, Ask, Off, Ask);
+                AssertSent(Ask, Ask, Off);
                 Assert.False(_game.IsOn);
 
                 Assert.True(ViewModelBase.CloseSession());
                 AppServices.SendChatStatus(ChatStatus.Connected);
-                AssertSent(Ask, Ask, Off, Ask);
+                AssertSent(Ask, Ask, Off);
             });
         }
 
@@ -468,6 +489,11 @@ namespace EasyFarm.Tests.Classes
 
             public bool IsOn { get; set; } = true;
 
+            /// <summary>Whether it answers for a moment that it is on after it was turned off, as the real game does.</summary>
+            public bool IsSlowToChange { get; set; }
+
+            private Stopwatch _sinceOff;
+
             /// <summary>How many of the next commands are not taken.</summary>
             public int Refusals { get; set; }
 
@@ -489,9 +515,15 @@ namespace EasyFarm.Tests.Classes
                 }
 
                 Sent.Enqueue(stringToSend);
-                if (stringToSend == Off) IsOn = false;
-                if (stringToSend != Ask) return;
-                var answer = Answer(IsOn);
+                if (stringToSend == Off)
+                {
+                    IsOn = false;
+                    _sinceOff = Stopwatch.StartNew();
+                }
+
+                if (stringToSend != Off && stringToSend != Ask) return;
+                var isChanging = IsSlowToChange && stringToSend == Ask && _sinceOff?.ElapsedMilliseconds < 100;
+                var answer = Answer(IsOn || isChanging);
                 if (answer != null) Write(answer);
             }
 

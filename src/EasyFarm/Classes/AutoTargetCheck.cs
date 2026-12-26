@@ -68,6 +68,9 @@ namespace EasyFarm.Classes
         /// <summary>Whether the user asked to turn it off, whatever the settings say.</summary>
         private bool _isTurnOffRequested;
 
+        /// <summary>Only used by the run, of which there is one at a time.</summary>
+        private Stopwatch _sinceTurnedOff;
+
         public AutoTargetCheck(IMemoryAPI fface)
         {
             _fface = fface;
@@ -75,6 +78,11 @@ namespace EasyFarm.Classes
 
         /// <summary>How long to wait for the answer in the chat.</summary>
         public TimeSpan AnswerTimeout { get; set; } = TimeSpan.FromSeconds(10);
+
+        /// <summary>
+        ///     How long not to ask after turning it off. When asked at once, the game still answers that it is on.
+        /// </summary>
+        public TimeSpan SettleTime { get; set; } = TimeSpan.FromSeconds(2);
 
         /// <summary>The pause before trying again when the game took no command.</summary>
         public TimeSpan RetryInterval { get; set; } = TimeSpan.FromSeconds(2);
@@ -204,20 +212,18 @@ namespace EasyFarm.Classes
             bool isSent;
             lock (_lock) isSent = _isSentUnasked;
 
+            bool? isOn = null;
+
             // Before asking: a client in another language gives no answer that can be read.
-            if (isToBeTurnedOff && !isSent) SendOff();
+            if (isToBeTurnedOff && !isSent && await TurnOffAsync()) isOn = false;
 
-            var isOn = await AskAsync();
+            if (isOn == null && !IsTurnOffWaiting()) isOn = await AskAsync();
 
-            // The game may not have been ready, or this is a late answer to an earlier question.
-            if (isOn == true && isToBeTurnedOff)
-            {
-                SendOff();
-                isOn = await AskAsync();
-            }
+            // The game may not have been ready before.
+            if (isOn == true && isToBeTurnedOff && await TurnOffAsync()) isOn = false;
 
             // The next check follows at once.
-            if (isOn == null && IsTurnOffWaiting()) return;
+            if (isOn != false && IsTurnOffWaiting()) return;
 
             if (isOn != null || isToBeTurnedOff) Report(isOn == true);
         }
@@ -228,36 +234,58 @@ namespace EasyFarm.Classes
             lock (_lock) return _isDue && (_isTurnOffRequested || Config.Instance.TurnOffAutoTarget);
         }
 
+        /// <summary>Turns it off, which the game confirms in its chat.</summary>
+        /// <returns>False when there was no confirmation, or no time to wait for it.</returns>
+        private async Task<bool> TurnOffAsync()
+        {
+            var lastIdBefore = ChatEntry.LatestId;
+            SendOff();
+
+            // An answer that it is on belongs to an earlier question.
+            return await WaitForAnswerAsync(lastIdBefore, "OFF") != null;
+        }
+
         /// <summary>Asks the game, which answers in its chat.</summary>
         /// <returns>Null when there was no answer, or no time to wait for it.</returns>
         private async Task<bool?> AskAsync()
         {
+            while (_sinceTurnedOff != null && _sinceTurnedOff.Elapsed < SettleTime)
+            {
+                if (IsTurnOffWaiting()) return null;
+                await Task.Delay(PollMilliseconds, _cancellation.Token);
+            }
+
             var lastIdBefore = ChatEntry.LatestId;
             Send(Constants.AutoTarget);
 
-            var sinceQuestion = Stopwatch.StartNew();
+            var answer = await WaitForAnswerAsync(lastIdBefore, "ON|OFF");
+            return answer?.Equals("ON", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private async Task<string> WaitForAnswerAsync(long lastIdBefore, string states)
+        {
+            var sinceCommand = Stopwatch.StartNew();
             while (true)
             {
-                var isOn = ReadAnswer(lastIdBefore);
-                if (isOn != null || sinceQuestion.Elapsed >= AnswerTimeout || IsTurnOffWaiting()) return isOn;
+                var answer = ReadAnswer(lastIdBefore, states);
+                if (answer != null || sinceCommand.Elapsed >= AnswerTimeout || IsTurnOffWaiting()) return answer;
                 await Task.Delay(PollMilliseconds, _cancellation.Token);
             }
         }
 
-        private bool? ReadAnswer(long lastIdBefore)
+        private string ReadAnswer(long lastIdBefore, string states)
         {
             // Players may write the same words.
-            var answer = _fface.Chat.ChatEntries
+            return _fface.Chat.ChatEntries
                 .Where(x => x.Id > lastIdBefore && !x.IsFromPlayer)
-                .Select(x => Regex.Match(x.Text ?? "", @"\bAuto-target: (ON|OFF)\b", RegexOptions.IgnoreCase))
-                .LastOrDefault(x => x.Success);
-
-            return answer?.Groups[1].Value.Equals("ON", StringComparison.OrdinalIgnoreCase);
+                .Select(x => Regex.Match(x.Text ?? "", $@"\bAuto-target: ({states})\b", RegexOptions.IgnoreCase))
+                .LastOrDefault(x => x.Success)?.Groups[1].Value;
         }
 
         private void SendOff()
         {
             Send(Constants.AutoTargetOff);
+            _sinceTurnedOff = Stopwatch.StartNew();
             LogViewModel.Write("Told the game to turn auto-target off");
         }
 
