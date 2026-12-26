@@ -71,6 +71,55 @@ namespace EasyFarm.Tests.States
         }
 
         [Theory]
+        [InlineData("Mandragora", false)]
+        [InlineData("Bee", true)]
+        public void TheFightDoesNotWaitForAPullForAnotherMonster(string name, bool isFighting)
+        {
+            AddAction("<t>").TargetName = name;
+
+            new SetFightingState(_memory).Check();
+
+            Assert.Equal(isFighting, _memory.IsFighting);
+        }
+
+        [Theory]
+        [InlineData(100, false)]
+        [InlineData(50, true)]
+        public void TheFightDoesNotWaitForAPullForOtherHealth(int upperHealth, bool isFighting)
+        {
+            AddAction("<t>").TargetUpperHealth = upperHealth;
+
+            new SetFightingState(_memory).Check();
+
+            Assert.Equal(isFighting, _memory.IsFighting);
+        }
+
+        [Fact]
+        public void TheFightWaitsForAPullThatCannotBeUsedRightNow()
+        {
+            var action = AddAction("<t>");
+            action.TargetName = "Mandragora";
+            action.Recast = 60;
+            action.LastCast = System.DateTime.Now.AddMinutes(1);
+            AddAction("<t>").TargetName = "Bee";
+            Assert.False(ActionFilters.TargetedFilter(MockEliteAPI.AsMemoryApi(), action, _target));
+
+            new SetFightingState(_memory).Check();
+
+            Assert.False(_memory.IsFighting);
+        }
+
+        [Fact]
+        public void TheFightDoesNotWaitForARenamedPull()
+        {
+            AddAction("<t>").Name = "Renamed";
+
+            new SetFightingState(_memory).Check();
+
+            Assert.True(_memory.IsFighting);
+        }
+
+        [Theory]
         [InlineData("<t>", Status.Standing, true)]
         [InlineData("<me>", Status.Standing, true)]
         [InlineData("<t>", Status.Fighting, false)]

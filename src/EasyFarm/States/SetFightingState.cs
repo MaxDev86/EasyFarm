@@ -32,8 +32,10 @@ namespace EasyFarm.States
         public override bool Check()
         {
             if (UnitFilters.MobFilter(EliteApi, Target, Config))
-                // Buffs do not pull, so there is nothing to wait for. 
-                if (!Config.BattleLists["Pull"].CurrentActions.Any(x => x.IsEnabled && x.IsUsedOnTarget))
+                // Wait for a pull on this monster, also while it is on recast. Buffs, pulls for other monsters 
+                // and outdated commands never pull it. 
+                if (!Config.BattleLists["Pull"].CurrentActions.Any(x =>
+                    x.IsEnabled && x.IsUsedOnTarget && !x.IsCommandOutdated && ActionFilters.IsForTarget(x, Target)))
                     return IsFighting = true;
                 else
                     return IsFighting = Target.Status.Equals(Status.Fighting);
