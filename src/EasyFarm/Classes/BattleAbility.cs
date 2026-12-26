@@ -260,7 +260,7 @@ namespace EasyFarm.Classes
         public DateTime LastCast { get; set; }
 
         /// <summary>
-        ///     When a spell that did not start may be tried again; the default value once it has started.
+        ///     When a spell that could not be cast may be tried again; the default value once it was cast.
         /// </summary>
         internal DateTime RetryAt { get; set; }
 

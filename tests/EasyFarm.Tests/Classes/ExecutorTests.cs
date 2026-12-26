@@ -75,7 +75,7 @@ namespace EasyFarm.Tests.Classes
         }
 
         [Fact]
-        public void AnInterruptedBuffIsTriedAgainAFewTimes()
+        public void AnInterruptedBuffIsTriedAFewTimesAndThenLeftForLater()
         {
             BattleAbility battleAbility = FindAbility();
             battleAbility.AbilityType = AbilityType.Magic;
@@ -86,7 +86,50 @@ namespace EasyFarm.Tests.Classes
 
             Assert.Equal(0, battleAbility.Usages);
             Assert.Equal(3, player.Remaining);
+            Assert.False(ActionFilters.BuffingFilter(memory, battleAbility));
+
+            // The next pass does not start over.
+            new Executor(memory).UseBuffingActions(new List<BattleAbility> { battleAbility });
+            Assert.Equal(3, player.Remaining);
+
+            ShiftRetry(battleAbility, TimeSpan.FromSeconds(-5));
             Assert.True(ActionFilters.BuffingFilter(memory, battleAbility));
+        }
+
+        [Fact]
+        public void AnInterruptedHealingSpellDoesNotBlockTheOneBelow()
+        {
+            BattleAbility interrupted = FindAbility();
+            interrupted.AbilityType = AbilityType.Magic;
+            BattleAbility below = FindAbility();
+            below.AbilityType = AbilityType.Jobability;
+            MockConfig.BattleLists["Healing"].Actions.Clear();
+            MockConfig.BattleLists["Healing"].Actions.Add(interrupted);
+            MockConfig.BattleLists["Healing"].Actions.Add(below);
+            var player = new CastingPlayer(new[] { 100f, 5f, 100f, 100f, 5f, 100f, 100f, 5f, 100f, 100f });
+            var state = new HealingState(new StateMemory(new MockEliteAPIAdapter(MockEliteAPI) { Player = player }) { Config = MockConfig });
+
+            state.Run();
+            Assert.Equal(0, below.Usages);
+
+            state.Run();
+            Assert.Equal(1, below.Usages);
+        }
+
+        [Fact]
+        public void ACastSpellEndsTheDelay()
+        {
+            BattleAbility action = FindAbility();
+            action.AbilityType = AbilityType.Magic;
+            var actions = new List<BattleAbility> { action };
+            var stuck = new MockEliteAPIAdapter(MockEliteAPI) { Player = new CastingPlayer(new[] { 100f }) };
+            new Executor(stuck).UseTargetedActions(actions, FindUnit(), true);
+            Assert.False(ActionFilters.BuffingFilter(stuck, action));
+
+            var working = new MockEliteAPIAdapter(MockEliteAPI) { Player = new CastingPlayer(new[] { 100f, 5f }) };
+            new Executor(working).UseTargetedActions(actions, FindUnit(), true);
+
+            Assert.True(ActionFilters.BuffingFilter(working, action));
         }
 
         [Fact]

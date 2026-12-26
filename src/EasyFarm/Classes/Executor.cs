@@ -29,10 +29,10 @@ namespace EasyFarm.Classes
 {   
     public class Executor
     {
-        /// <summary>How often a buff that keeps getting interrupted is tried before other states may act.</summary>
+        /// <summary>How often a buff that keeps getting interrupted is tried before it is left for later.</summary>
         private const int MaximumAttempts = 3;
 
-        /// <summary>How long other actions go first after a spell that did not start.</summary>
+        /// <summary>How long other actions go first after a spell that could not be cast.</summary>
         private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(5);
 
         private readonly IMemoryAPI _fface;
@@ -63,8 +63,8 @@ namespace EasyFarm.Classes
         }
 
         /// <summary>
-        /// Uses each action once. Interrupted spells are tried again a few times; one that does not start is
-        /// left for later, so that it cannot hold up the bot.
+        /// Uses each action once. Interrupted spells are tried again a few times. One that still fails, or
+        /// does not start at all, is left for later, so that it cannot hold up the bot.
         /// </summary>
         public void UseBuffingActions(IEnumerable<BattleAbility> actions)
         {
@@ -89,7 +89,7 @@ namespace EasyFarm.Classes
                     castables.Remove(action);
                     if (result == CastResult.NotStarted)
                     {
-                        DelayRetry(action);
+                        DelayRetry(action, "did not start");
                         continue;
                     }
 
@@ -98,6 +98,9 @@ namespace EasyFarm.Classes
                     TimeWaiter.Pause(Config.Instance.GlobalCooldown);
                 }
             }
+
+            // The states call this again on every pass, which would start the attempts over.
+            foreach (var action in castables) DelayRetry(action, "kept being interrupted");
         }   
 
         /// <param name="actions"></param>
@@ -122,7 +125,7 @@ namespace EasyFarm.Classes
 
                 // An interrupted spell, or one that never started, stays available for another try.
                 if (result == CastResult.Completed) MarkUsed(action, chatId);
-                if (result == CastResult.NotStarted && isRetryDelayed) DelayRetry(action);
+                if (result == CastResult.NotStarted && isRetryDelayed) DelayRetry(action, "did not start");
 
                 TimeWaiter.Pause(Config.Instance.GlobalCooldown);
             }
@@ -137,13 +140,14 @@ namespace EasyFarm.Classes
             action.Usages++;
             action.LastCast = DateTime.Now.AddSeconds(action.Recast);
             action.HandledChatId = chatId;
+            action.RetryAt = default(DateTime);
         }
 
-        private static void DelayRetry(BattleAbility action)
+        private static void DelayRetry(BattleAbility action, string reason)
         {
             // Once, not every few seconds, when the spell can never be cast.
             if (action.RetryAt == default(DateTime))
-                LogViewModel.Write($"{action.Name} did not start; it is tried again every {RetryDelay.TotalSeconds:0} seconds");
+                LogViewModel.Write($"{action.Name} {reason}; it is tried again every {RetryDelay.TotalSeconds:0} seconds");
 
             action.RetryAt = DateTime.Now + RetryDelay;
         }
@@ -201,7 +205,6 @@ namespace EasyFarm.Classes
                 _fface.Windower.SendString(ability.Command);
                 if (castMonitor.WaitForStart(previous, TimeSpan.FromMilliseconds(500)))
                 {
-                    ability.RetryAt = default(DateTime);
                     return castMonitor.WaitForEnd() ? CastResult.Completed : CastResult.Interrupted;
                 }
             }
