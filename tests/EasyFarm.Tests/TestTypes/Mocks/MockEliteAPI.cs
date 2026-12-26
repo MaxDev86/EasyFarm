@@ -74,6 +74,7 @@ namespace EasyFarm.Tests.TestTypes.Mocks
         public int ID { get; set; }
         public bool SetNPCTarget(int index)
         {
+            ID = index;
             return true;
         }
     }

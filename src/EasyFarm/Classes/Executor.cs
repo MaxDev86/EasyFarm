@@ -113,6 +113,8 @@ namespace EasyFarm.Classes
 
             foreach (var action in actions)
             {
+                if (IsGone(target)) return;
+
                 MoveIntoActionRange(target, action);
                 _fface.Navigator.FaceHeading(target.Position);
                 Player.SetTarget(_fface, target);
@@ -121,7 +123,10 @@ namespace EasyFarm.Classes
                 TimeWaiter.Pause(100);
 
                 var chatId = ChatEntry.LatestId;
-                var result = Use(action);
+                var result = Use(action, () => IsReady(action, target));
+
+                // The states decide on the next pass whether to try again or to choose another monster.
+                if (result == CastResult.TargetLost) continue;
 
                 // An interrupted spell, or one that never started, stays available for another try.
                 if (result == CastResult.Completed) MarkUsed(action, chatId);
@@ -152,9 +157,30 @@ namespace EasyFarm.Classes
             action.RetryAt = DateTime.Now + RetryDelay;
         }
 
-        private CastResult Use(BattleAbility action)
+        /// <param name="action"></param>
+        /// <param name="isReady">Checked right before each time the command is sent. None: always.</param>
+        private CastResult Use(BattleAbility action, Func<bool> isReady = null)
         {
-            return ResourceHelper.IsSpell(action.AbilityType) ? CastSpell(action) : CastAbility(action);
+            return ResourceHelper.IsSpell(action.AbilityType) ? CastSpell(action, isReady) : CastAbility(action, isReady);
+        }
+
+        private static bool IsGone(IUnit target)
+        {
+            return target.IsDead || !target.IsActive;
+        }
+
+        /// <summary>
+        /// Whether the action would reach the monster. Selects it again when it is no longer selected; the game
+        /// refuses that while the monster cannot be targeted.
+        /// </summary>
+        private bool IsReady(BattleAbility action, IUnit target)
+        {
+            if (IsGone(target)) return false;
+            if (!action.IsUsedOnTarget || _fface.Target.ID == target.Id) return true;
+
+            Player.SetTarget(_fface, target);
+            TimeWaiter.Pause(100);
+            return !IsGone(target) && _fface.Target.ID == target.Id;
         }
 
         private void MoveIntoActionRange(IUnit target, BattleAbility action)
@@ -166,8 +192,10 @@ namespace EasyFarm.Classes
             }
         }        
 
-        private CastResult CastAbility(BattleAbility ability)
+        private CastResult CastAbility(BattleAbility ability, Func<bool> isReady)
         {
+            if (isReady != null && !isReady()) return CastResult.TargetLost;
+
             _fface.Windower.SendString(ability.Command);
             TimeWaiter.Pause(100);
             return CastResult.Completed;
@@ -176,7 +204,7 @@ namespace EasyFarm.Classes
         /// <summary>
         /// Casts a spell, repeating the command until the cast bar starts to fill.
         /// </summary>
-        private CastResult CastSpell(BattleAbility ability)
+        private CastResult CastSpell(BattleAbility ability, Func<bool> isReady = null)
         {
             var castMonitor = new CastMonitor(() => _fface.Player.CastPercentEx);
             var deadline = DateTime.Now.AddSeconds(3);
@@ -192,6 +220,9 @@ namespace EasyFarm.Classes
                 {
                     Player.Stand(_fface);
                 }
+
+                // The monster may die between two tries, which leaves nothing selected.
+                if (isReady != null && !isReady()) return CastResult.TargetLost;
 
                 // Chainspell casts are instant and never show on the cast bar.
                 if (_fface.Player.StatusEffects.Contains(StatusEffect.Chainspell))
@@ -215,6 +246,7 @@ namespace EasyFarm.Classes
         private enum CastResult
         {
             NotStarted,
+            TargetLost,
             Interrupted,
             Completed
         }

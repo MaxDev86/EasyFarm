@@ -26,6 +26,7 @@ using EasyFarm.Tests.TestTypes;
 using EasyFarm.Tests.TestTypes.Mocks;
 using MemoryAPI;
 using MemoryAPI.Chat;
+using MemoryAPI.Windower;
 
 namespace EasyFarm.Tests.Classes
 {
@@ -233,6 +234,117 @@ namespace EasyFarm.Tests.Classes
             new Executor(memory).UseTargetedActions(new List<BattleAbility> { action }, FindUnit());
 
             Assert.True(ActionFilters.BuffingFilter(memory, action));
+        }
+
+        [Theory]
+        [InlineData(AbilityType.Magic)]
+        [InlineData(AbilityType.Jobability)]
+        public void NothingIsUsedOnADeadMonster(AbilityType type)
+        {
+            var game = new TargetGame();
+            var unit = (MockUnit)FindUnit();
+            unit.IsDead = true;
+
+            Assert.True(UseOn(game, unit, type, "<t>"));
+
+            Assert.Empty(game.Commands);
+        }
+
+        [Theory]
+        [InlineData(AbilityType.Magic)]
+        [InlineData(AbilityType.Jobability)]
+        public void NothingIsUsedOnAMonsterThatCannotBeSelected(AbilityType type)
+        {
+            var game = new TargetGame { IsSelectable = false };
+
+            Assert.True(UseOn(game, (MockUnit)FindUnit(), type, "<t>"));
+
+            Assert.Empty(game.Commands);
+        }
+
+        [Fact]
+        public void ABuffDoesNotNeedTheMonsterToBeSelected()
+        {
+            var game = new TargetGame { IsSelectable = false };
+
+            UseOn(game, (MockUnit)FindUnit(), AbilityType.Jobability, "<me>");
+
+            Assert.Equal(new[] { "/test test <me>" }, game.Commands);
+        }
+
+        [Fact]
+        public void ASpellIsNotTriedAgainOnceTheMonsterDied()
+        {
+            var unit = (MockUnit)FindUnit();
+            var game = new TargetGame();
+            game.CommandSent = () =>
+            {
+                unit.IsDead = true;
+                game.ID = 0;
+            };
+
+            // Not delayed, so it can be used on the next monster at once.
+            Assert.True(UseOn(game, unit, AbilityType.Magic, "<t>"));
+
+            Assert.Single(game.Commands);
+        }
+
+        [Fact]
+        public void TheMonsterIsSelectedAgainBeforeTheNextTry()
+        {
+            var game = new TargetGame();
+            game.CommandSent = () => game.ID = 0;
+
+            UseOn(game, (MockUnit)FindUnit(), AbilityType.Magic, "<t>");
+
+            Assert.True(game.Commands.Count > 1);
+            Assert.Equal(0, game.SentWithoutTarget);
+        }
+
+        /// <returns>Whether the action can be used again right away.</returns>
+        private bool UseOn(TargetGame game, MockUnit unit, AbilityType type, string target)
+        {
+            var action = FindAbility();
+            action.Name = "test";
+            action.AbilityType = type;
+            action.Command = "/test test " + target;
+            var memory = new MockEliteAPIAdapter(MockEliteAPI)
+            {
+                Player = new CastingPlayer(new[] { 100f }), // Never starts.
+                Target = game,
+                Windower = game
+            };
+
+            new Executor(memory).UseTargetedActions(new List<BattleAbility> { action }, unit, true);
+
+            return action.Usages == 0 && ActionFilters.BuffingFilter(memory, action);
+        }
+
+        private class TargetGame : ITargetTools, IWindowerTools
+        {
+            public bool IsSelectable { get; set; } = true;
+            public Action CommandSent { get; set; }
+            public List<string> Commands { get; } = new List<string>();
+            public int SentWithoutTarget { get; private set; }
+            public int ID { get; set; }
+
+            public bool SetNPCTarget(int index)
+            {
+                if (IsSelectable) ID = index;
+                return IsSelectable;
+            }
+
+            public void SendString(string stringToSend)
+            {
+                if (stringToSend == "/ta <t>") return;
+                if (ID == 0) SentWithoutTarget++;
+                Commands.Add(stringToSend);
+                CommandSent?.Invoke();
+            }
+
+            public void SendKeyPress(FFXI.Memory.Keys key)
+            {
+            }
         }
 
         private void WriteChat(string text)

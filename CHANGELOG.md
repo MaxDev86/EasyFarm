@@ -54,6 +54,9 @@ Existing `.eup` settings and `.ewl` routes still load.
   walking up to the monster. Battle actions no longer wait for a pull that is not meant for the
   monster.
 - Adding, deleting or clearing actions while the bot is running can no longer make it fail or pause.
+- Actions used on the monster are only sent while it is alive and selected. Before, a spell could be
+  tried for 3 seconds without a target ("A command error occurred"), for example when the monster
+  died just before.
 - "Max Use" no longer allows one use too many, and always starts over with the next monster.
 - After changing an action's name without Auto-Fill, the previous action is no longer used. The
   action is skipped, and the Log tab asks to auto-fill it.
