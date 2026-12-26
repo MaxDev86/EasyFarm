@@ -40,6 +40,9 @@ namespace EasyFarm.States
             // Currently fighting, do not change target. 
             if (!UnitFilters.MobFilter(EliteApi, Target, Config))
             {
+                // The End actions go first, even when the next monster is already there.
+                if (Memory.IsEndPending) return false;
+
                 // Still not time to update for new target. 
                 if (DateTime.Now < _lastTargetCheck.AddSeconds(Constants.UnitArrayCheckRate)) return false;
 
@@ -57,9 +60,13 @@ namespace EasyFarm.States
                 // Set our new target at the end so that we don't accidentaly cast on a new target.
                 Target = mobs.FirstOrDefault();
 
-                // The end state, which does this too, is skipped when the next target is found right away.
                 if (Target != null)
+                {
+                    Memory.IsEndPending = true;
+
+                    // The end state does this too, but counts may also be left from an earlier run.
                     foreach (var action in Config.BattleLists.Actions) action.Usages = 0;
+                }
 
                 // Update last time target was updated. 
                 _lastTargetCheck = DateTime.Now;

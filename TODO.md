@@ -13,6 +13,7 @@ These are covered by automated tests only.
 - Use a spell that cannot be cast as the first Battle action; the actions below it should still be used.
 - Use an offensive Start action, with another monster selected in the game; it should be used on the
   monster the bot is about to fight.
+- Use an End action with several monsters close together; it should be used after every fight.
 - Fight undead with a cure set to Enemy in the Battle list; it should damage the monster.
 
 ## Known gaps

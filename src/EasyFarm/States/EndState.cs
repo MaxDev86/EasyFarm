@@ -65,6 +65,9 @@ namespace EasyFarm.States
 
             // Reset all usage data to begin a new battle.
             foreach (var action in Config.BattleLists.Actions) action.Usages = 0;
+
+            // Now the next target may be chosen.
+            Memory.IsEndPending = false;
         }
     }
 }
