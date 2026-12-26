@@ -32,11 +32,14 @@ namespace MemoryAPI
         /// <param name="timeLimit">When to give up on getting there; by default after a few seconds.</param>
         void GotoWaypoint(Position position, bool useObjectAvoidance, bool keepRunning, TimeSpan? timeLimit = null);
 
-        /// <summary>Walks to an entity, for a few seconds at most.</summary>
+        /// <summary>Walks to an entity, and backs away from it when it is too close.</summary>
+        /// <param name="ID"></param>
+        /// <param name="useObjectAvoidance"></param>
+        /// <param name="timeLimit">When to give up on both together; by default each gets a few seconds.</param>
         /// <returns>
         /// False when the entity is gone. Its id may then belong to another one, so it must not be used any more.
         /// </returns>
-        bool GotoNPC(int ID, bool useObjectAvoidance);
+        bool GotoNPC(int ID, bool useObjectAvoidance, TimeSpan? timeLimit = null);
         void Reset();
     }
 }

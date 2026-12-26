@@ -124,7 +124,7 @@ namespace EasyFarm.States
                 var next = Memory.Trail.GetNextPosition(position);
                 if (next == null)
                 {
-                    WalkStraightTo(player);
+                    WalkStraightTo(player, end);
                     return;
                 }
 
@@ -152,7 +152,8 @@ namespace EasyFarm.States
         }
 
         /// <param name="player">Null when they are out of sight, and nothing is left to walk.</param>
-        private void WalkStraightTo(IUnit player)
+        /// <param name="end">When to stop walking, even if they were not reached.</param>
+        private void WalkStraightTo(IUnit player, DateTime end)
         {
             if (player == null)
             {
@@ -161,7 +162,7 @@ namespace EasyFarm.States
             }
 
             EliteApi.Navigator.DistanceTolerance = Config.FollowDistance;
-            EliteApi.Navigator.GotoNPC(player.Id, Config.IsObjectAvoidanceEnabled);
+            EliteApi.Navigator.GotoNPC(player.Id, Config.IsObjectAvoidanceEnabled, end - DateTime.Now);
         }
 
         /// <summary>

@@ -133,9 +133,10 @@ namespace EasyFarm.Tests.TestTypes.Mocks
             OnGotoWaypoint?.Invoke(position);
         }
 
-        public bool GotoNPC(int ID, bool useObjectAvoidance)
+        public bool GotoNPC(int ID, bool useObjectAvoidance, System.TimeSpan? timeLimit = null)
         {
             Destinations.Add(ID);
+            TimeLimits.Add(timeLimit);
             OnGotoNPC?.Invoke();
             return !IsUnitReplaced;
         }

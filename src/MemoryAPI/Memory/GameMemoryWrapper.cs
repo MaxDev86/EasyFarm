@@ -131,15 +131,16 @@ namespace MemoryAPI.Memory
                 if (!keepRunning) Reset();
             }
 
-            public bool GotoNPC(int id, bool useObjectAvoidance)
+            public bool GotoNPC(int id, bool useObjectAvoidance, TimeSpan? timeLimit = null)
             {
+                var end = DateTime.Now + timeLimit;
                 var entity = new TrackedEntity(_entities, id);
-                MoveForwardTowardsPosition(entity.FindPosition, useObjectAvoidance, DefaultTimeLimit);
+                MoveForwardTowardsPosition(entity.FindPosition, useObjectAvoidance, timeLimit ?? DefaultTimeLimit);
 
                 var position = entity.FindPosition();
                 if (position != null)
                 {
-                    KeepOneYalmBack(entity, position);
+                    KeepOneYalmBack(entity, position, end ?? DateTime.Now + DefaultTimeLimit);
                     position = entity.FindPosition();
                     if (position != null) FaceHeading(position);
                 }
@@ -176,15 +177,15 @@ namespace MemoryAPI.Memory
             /// Where the entity was at first. Its current position would not do: a monster that comes after the
             /// character stays close, which would then back away until the time is up.
             /// </param>
-            private void KeepOneYalmBack(TrackedEntity entity, Position position)
+            /// <param name="end">When to give up.</param>
+            private void KeepOneYalmBack(TrackedEntity entity, Position position, DateTime end)
             {
-                if (DistanceTo(position) > TooCloseDistance) return;
+                if (DistanceTo(position) > TooCloseDistance || DateTime.Now >= end) return;
 
-                DateTime duration = DateTime.Now.AddSeconds(5);
                 _input.KeyDown(Keys.NUMPAD2);
 
                 while (entity.FindPosition() != null && DistanceTo(position) <= TooCloseDistance &&
-                       DateTime.Now < duration)
+                       DateTime.Now < end)
                 {
                     EnsureFirstPersonView();
                     FaceHeading(position);

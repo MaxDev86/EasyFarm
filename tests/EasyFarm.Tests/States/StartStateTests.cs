@@ -201,7 +201,7 @@ namespace EasyFarm.Tests.States
             {
             }
 
-            public bool GotoNPC(int ID, bool useObjectAvoidance)
+            public bool GotoNPC(int ID, bool useObjectAvoidance, System.TimeSpan? timeLimit = null)
             {
                 Entries.Add("go to " + ID);
                 return true;

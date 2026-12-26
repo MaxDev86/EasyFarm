@@ -223,6 +223,25 @@ namespace EasyFarm.Tests.States
         }
 
         [Fact]
+        public void WalkingStraightToThePlayerGetsOnlyTheTimeThatIsLeft()
+        {
+            UseTrail();
+            LeadTo(40, 10);
+            _sut.WalkTime = TimeSpan.FromMilliseconds(500);
+            MockEliteAPI.Navigator.OnGotoWaypoint = _ =>
+            {
+                Thread.Sleep(80);
+                _memory.Trail.Clear();
+            };
+
+            _sut.Run();
+
+            Assert.Equal(PlayerSlot, MockEliteAPI.Navigator.Destinations.Last());
+            Assert.Equal(2, MockEliteAPI.Navigator.TimeLimits.Count);
+            Assert.True(MockEliteAPI.Navigator.TimeLimits[1] < TimeSpan.FromMilliseconds(430));
+        }
+
+        [Fact]
         public void TheKeysAreReleasedWhenFollowingEnds()
         {
             MockEliteAPI.Navigator.IsRunning = true;
