@@ -203,6 +203,8 @@ namespace EasyFarm.Classes
         /// <returns></returns>
         public static bool IsForTarget(BattleAbility action, IUnit unit)
         {
+            if (action.IsCureOnTarget && action.NoEffectOn.Contains(unit.Name)) return false;
+
             // Target HP Checks Enabled.
             if (action.TargetLowerHealth != 0 || action.TargetUpperHealth != 0)
             {

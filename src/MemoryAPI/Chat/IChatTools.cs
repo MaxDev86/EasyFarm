@@ -9,5 +9,10 @@ namespace MemoryAPI.Chat
         /// bot thread reads it, hence the concurrent collection.
         /// </summary>
         ConcurrentQueue<ChatEntry> ChatEntries { get; }
+
+        /// <summary>
+        /// The result of the player's latest spell; null when none was reported yet. Another object for each spell.
+        /// </summary>
+        SpellResult LastSpellResult { get; }
     }
 }

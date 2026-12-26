@@ -265,6 +265,11 @@ namespace EasyFarm.Classes
         /// </summary>
         internal DateTime RetryAt { get; set; }
 
+        /// <summary>
+        ///     The names of the monsters this cure did not damage since the bot was started. Only undead are damaged.
+        /// </summary>
+        internal HashSet<string> NoEffectOn { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
         public string Name
         {
             get { return _name; }
@@ -521,6 +526,12 @@ namespace EasyFarm.Classes
         ///     Whether the move is used on the current target, which then has to be selected in the game.
         /// </summary>
         internal bool IsUsedOnTarget => Command != null && Command.EndsWith("<t>", StringComparison.Ordinal);
+
+        /// <summary>
+        ///     Whether the move is a cure used on the monster, which only works on undead.
+        /// </summary>
+        internal bool IsCureOnTarget => IsUsedOnTarget && Name != null &&
+                                        Regex.IsMatch(Name, "^(Cure|Curaga|Cura|Full Cure)( [IVX]+)?$", RegexOptions.IgnoreCase);
 
         /// <summary>
         ///     Whether the action was added but not filled in yet, so that it may still become anything.

@@ -40,6 +40,7 @@ namespace MemoryAPI.Chat
         private readonly Stopwatch _sinceHeard = new Stopwatch();
         private IPEndPoint _addon;
         private volatile bool _isOutdated;
+        private volatile SpellResult _lastSpellResult;
 
         /// <summary>
         /// Held while asking the addon to connect, so that no such request is sent once the feed is disposed.
@@ -62,6 +63,8 @@ namespace MemoryAPI.Chat
         }
 
         public ConcurrentQueue<ChatEntry> ChatEntries { get; } = new ConcurrentQueue<ChatEntry>();
+
+        public SpellResult LastSpellResult => _lastSpellResult;
 
         /// <summary>The pause before each attempt to connect.</summary>
         public TimeSpan ConnectInterval { get; set; } = TimeSpan.FromSeconds(2);
@@ -176,7 +179,9 @@ namespace MemoryAPI.Chat
             }
         }
 
-        /// <summary>Handles one "EF2|token|H|" or "EF2|token|C|mode|text" datagram.</summary>
+        /// <summary>
+        /// Handles one "EF2|token|H|", "EF2|token|C|mode|text" or "EF2|token|S|target|message" datagram.
+        /// </summary>
         private void Handle(UdpReceiveResult datagram)
         {
             var fields = Encoding.GetEncoding(1252).GetString(datagram.Buffer).Split('|', 5);
@@ -188,7 +193,10 @@ namespace MemoryAPI.Chat
             var mode = 0;
             var isGreeting = fields[2] == "H" && fields.Length == 4;
             var isChat = fields[2] == "C" && fields.Length == 5 && int.TryParse(fields[3], out mode);
-            if (!isGreeting && !isChat) return;
+            int target = 0, message = 0;
+            var isSpell = fields[2] == "S" && fields.Length == 5 &&
+                          int.TryParse(fields[3], out target) && int.TryParse(fields[4], out message);
+            if (!isGreeting && !isChat && !isSpell) return;
 
             _isOutdated = false;
             lock (_statusLock)
@@ -201,6 +209,12 @@ namespace MemoryAPI.Chat
             if (isGreeting)
             {
                 Answer("A");
+                return;
+            }
+
+            if (isSpell)
+            {
+                _lastSpellResult = new SpellResult(target, message);
                 return;
             }
 

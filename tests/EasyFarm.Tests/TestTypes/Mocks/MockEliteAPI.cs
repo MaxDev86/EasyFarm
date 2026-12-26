@@ -67,6 +67,8 @@ namespace EasyFarm.Tests.TestTypes.Mocks
     public class MockChatTools : IChatTools
     {
         public ConcurrentQueue<ChatEntry> ChatEntries { get; } = new ConcurrentQueue<ChatEntry>();
+
+        public SpellResult LastSpellResult { get; set; }
     }
 
     public class MockTargetTools : ITargetTools

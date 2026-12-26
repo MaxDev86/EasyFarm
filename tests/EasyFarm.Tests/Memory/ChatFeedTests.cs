@@ -36,6 +36,22 @@ namespace EasyFarm.Tests.Memory
             Assert.Equal(ChatStatus.Connected, _sut.Status);
         }
 
+        [Theory]
+        [InlineData(75, true)] // No effect.
+        [InlineData(7, true)] // Recovers HP.
+        [InlineData(2, false)] // Takes damage.
+        public void SpellResultsAreKeptApartFromTheChat(int message, bool isWithoutDamage)
+        {
+            Send($"EF2|{_sut.Token}|S|x|{message}");
+            Send($"EF2|{_sut.Token}|S|370|x");
+            Send($"EF2|{_sut.Token}|S|370|{message}");
+
+            Assert.True(SpinWait.SpinUntil(() => _sut.LastSpellResult != null, 5000));
+            Assert.Equal(370, _sut.LastSpellResult.TargetId);
+            Assert.Equal(isWithoutDamage, _sut.LastSpellResult.IsWithoutDamage);
+            Assert.Empty(_sut.ChatEntries);
+        }
+
         [Fact]
         public void InvalidDatagramsAreIgnored()
         {
