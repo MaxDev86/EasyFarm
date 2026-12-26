@@ -38,6 +38,8 @@ Existing `.eup` settings and `.ewl` routes still load.
   spells can be set to Enemy, for example to damage undead.
 
 ### Fixed
+- End actions are used after every fight; before, they were skipped when the next monster was found
+  right away.
 - Auto-Fill no longer offers the scroll of a spell, an item with the same name, next to the spell.
 - Start actions used on the monster select it and move into range first; before, they were used on
   whatever was selected in the game. They follow the buffs in the list and wait for trusts.

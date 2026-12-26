@@ -52,6 +52,11 @@ namespace EasyFarm.States
         public IUnit Target { get; set; }
 
         /// <summary>
+        ///     Whether the end state still has to run for the current target.
+        /// </summary>
+        public bool IsEndPending { get; set; }
+
+        /// <summary>
         ///     The newest chat line that does not concern the current target: it was handled, or it arrived
         ///     before the target was chosen or the bot was started.
         /// </summary>

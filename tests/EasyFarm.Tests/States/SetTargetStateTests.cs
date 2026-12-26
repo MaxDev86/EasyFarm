@@ -18,6 +18,7 @@
 using System;
 using System.Threading;
 using EasyFarm.Classes;
+using EasyFarm.Parsing;
 using EasyFarm.States;
 using EasyFarm.Tests.TestTypes;
 using EasyFarm.Tests.TestTypes.Mocks;
@@ -34,19 +35,12 @@ namespace EasyFarm.Tests.States
         [Fact]
         public void UsesAreCountedAgainForTheNextMonster()
         {
-            MockEliteAPI.NPC.AddOrUpdateEntity(Next, new MockNPC
-            {
-                Name = "Mandragora",
-                NPCType = NpcType.Mob,
-                IsActive = true,
-                IsRendered = true,
-                HealthPercent = 100
-            });
+            AddMonster(Next);
             var action = FindAbility();
             action.Usages = 1;
             MockConfig.BattleLists["Start"].Actions.Add(action);
             var memory = CreateStateMemory();
-            memory.UnitFilters = new OnlyNextIsAlive();
+            memory.UnitFilters = new OnlyOneIsAlive { Id = Next };
             memory.Target = FindUnit();
             var sut = new SetTargetState(memory);
 
@@ -65,11 +59,58 @@ namespace EasyFarm.Tests.States
             Assert.Equal(1, action.Usages);
         }
 
-        private class OnlyNextIsAlive : IUnitFilters
+        [Fact]
+        public void EndActionsAreUsedBeforeTheNextMonsterIsChosen()
         {
+            const int first = 4;
+            AddMonster(first);
+            AddMonster(Next);
+            var refresh = FindAbility();
+            refresh.AbilityType = AbilityType.Jobability;
+            refresh.Name = "Refresh";
+            refresh.Command = "/jobability Refresh <me>";
+            MockConfig.BattleLists["End"].Actions.Add(refresh);
+            var alive = new OnlyOneIsAlive { Id = first };
+            var memory = CreateStateMemory();
+            memory.UnitFilters = alive;
+            var sut = new SetTargetState(memory);
+            var end = new EndState(memory);
+            Thread.Sleep(TimeSpan.FromSeconds(Constants.UnitArrayCheckRate + 0.1));
+            sut.Check();
+            Assert.Equal(first, memory.Target.Id);
+            Assert.False(end.Check());
+
+            alive.Id = Next;
+            Thread.Sleep(TimeSpan.FromSeconds(Constants.UnitArrayCheckRate + 0.1));
+            sut.Check();
+
+            Assert.Equal(first, memory.Target.Id);
+            Assert.True(end.Check());
+            end.Run();
+            Assert.Equal("/jobability Refresh <me>", MockEliteAPI.Windower.LastCommand);
+            sut.Check();
+            Assert.Equal(Next, memory.Target.Id);
+        }
+
+        private void AddMonster(int id)
+        {
+            MockEliteAPI.NPC.AddOrUpdateEntity(id, new MockNPC
+            {
+                Name = "Mandragora",
+                NPCType = NpcType.Mob,
+                IsActive = true,
+                IsRendered = true,
+                HealthPercent = 100
+            });
+        }
+
+        private class OnlyOneIsAlive : IUnitFilters
+        {
+            public int Id { get; set; }
+
             public bool MobFilter(IMemoryAPI fface, IUnit mob, IConfig config)
             {
-                return mob?.Id == Next;
+                return mob?.Id == Id;
             }
         }
     }
