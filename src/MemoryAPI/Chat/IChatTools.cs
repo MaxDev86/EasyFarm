@@ -10,6 +10,9 @@ namespace MemoryAPI.Chat
         /// </summary>
         ConcurrentQueue<ChatEntry> ChatEntries { get; }
 
+        /// <summary>Whether the addon is connected, so that lines and results can arrive.</summary>
+        bool IsConnected { get; }
+
         /// <summary>
         /// The result of the player's latest spell; null when none was reported yet. Another object for each spell.
         /// </summary>

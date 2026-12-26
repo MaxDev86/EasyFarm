@@ -18,6 +18,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using EasyFarm.Classes;
 using EasyFarm.Parsing;
 using EasyFarm.States;
@@ -61,7 +62,7 @@ namespace EasyFarm.Tests.Classes
         [InlineData("Full Cure", NoEffect, false)]
         [InlineData("Cure", Damage, true)]
         [InlineData("Slow", NoEffect, true)] // It may work later.
-        [InlineData("Cure", null, true)] // Without the addon.
+        [InlineData("Cure", null, true)] // No report, as from an older addon.
         public void ACureWithoutEffectIsNotUsedOnThatMonsterAgain(string name, int? message, bool isUsedAgain)
         {
             var action = AddAction("Battle", name, "<t>");
@@ -90,6 +91,22 @@ namespace EasyFarm.Tests.Classes
             _game.TargetId = _target.Id + 1;
             Use(action);
             Assert.True(ActionFilters.TargetedFilter(_memory.EliteApi, action, _target));
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void ALateResultIsOnlyWaitedForWhileTheAddonIsConnected(bool isConnected)
+        {
+            var action = AddAction("Battle", "Cure", "<t>");
+            _game.Chat.IsConnected = isConnected;
+            _game.Message = NoEffect;
+            _game.Delay = TimeSpan.FromMilliseconds(400);
+
+            Use(action);
+
+            Assert.Equal(!isConnected, ActionFilters.TargetedFilter(_memory.EliteApi, action, _target));
+            Assert.Equal(isConnected, _game.Chat.LastSpellResult != null);
         }
 
         [Fact]
@@ -151,7 +168,7 @@ namespace EasyFarm.Tests.Classes
 
         private class Game : IWindowerTools
         {
-            public MockChatTools Chat { get; } = new MockChatTools();
+            public MockChatTools Chat { get; } = new MockChatTools { IsConnected = true };
 
             public List<string> Sent { get; } = new List<string>();
 
@@ -160,11 +177,17 @@ namespace EasyFarm.Tests.Classes
 
             public int TargetId { get; set; }
 
+            /// <summary>How long the addon takes to report the result.</summary>
+            public TimeSpan Delay { get; set; }
+
             public void SendString(string stringToSend)
             {
                 Sent.Add(stringToSend);
-                if (stringToSend.StartsWith("/magic") && Message != null)
-                    Chat.LastSpellResult = new SpellResult(TargetId, Message.Value);
+                if (!stringToSend.StartsWith("/magic") || Message == null) return;
+
+                var result = new SpellResult(TargetId, Message.Value);
+                if (Delay == TimeSpan.Zero) Chat.LastSpellResult = result;
+                else Task.Delay(Delay).ContinueWith(_ => Chat.LastSpellResult = result);
             }
 
             public void SendKeyPress(Keys key)

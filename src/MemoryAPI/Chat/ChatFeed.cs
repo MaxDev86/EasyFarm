@@ -64,6 +64,8 @@ namespace MemoryAPI.Chat
 
         public ConcurrentQueue<ChatEntry> ChatEntries { get; } = new ConcurrentQueue<ChatEntry>();
 
+        public bool IsConnected => Status == ChatStatus.Connected;
+
         public SpellResult LastSpellResult => _lastSpellResult;
 
         /// <summary>The pause before each attempt to connect.</summary>

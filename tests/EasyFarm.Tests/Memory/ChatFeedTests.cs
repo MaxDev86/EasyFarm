@@ -76,9 +76,11 @@ namespace EasyFarm.Tests.Memory
             Send($"EF2|{_sut.Token}|X|");
             Thread.Sleep(300);
             Assert.Equal(ChatStatus.Connecting, _sut.Status);
+            Assert.False(_sut.IsConnected);
 
             Send($"EF2|{_sut.Token}|H|");
             Assert.True(SpinWait.SpinUntil(() => _sut.Status == ChatStatus.Connected, 5000));
+            Assert.True(_sut.IsConnected);
             Assert.Empty(_sut.ChatEntries);
         }
 

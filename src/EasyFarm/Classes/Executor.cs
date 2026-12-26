@@ -154,7 +154,7 @@ namespace EasyFarm.Classes
             {
                 var result = _fface.Chat.LastSpellResult;
                 if (result != resultBefore && result?.TargetId == target.Id) return result.IsWithoutDamage;
-                if (DateTime.Now >= deadline) return false;
+                if (!_fface.Chat.IsConnected || DateTime.Now >= deadline) return false;
                 TimeWaiter.Pause(50);
             }
         }

@@ -68,6 +68,8 @@ namespace EasyFarm.Tests.TestTypes.Mocks
     {
         public ConcurrentQueue<ChatEntry> ChatEntries { get; } = new ConcurrentQueue<ChatEntry>();
 
+        public bool IsConnected { get; set; }
+
         public SpellResult LastSpellResult { get; set; }
     }
 
