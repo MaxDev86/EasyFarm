@@ -24,7 +24,7 @@ using MemoryAPI;
 namespace EasyFarm.States
 {
     /// <summary>
-    ///     Buffs the player.
+    ///     Uses the actions meant for before a fight: first those on the player, then those on the monster.
     /// </summary>
     public class StartState : AgentState
     {
@@ -50,11 +50,23 @@ namespace EasyFarm.States
 
         public override void Run()
         {
-            var usable = Config.BattleLists["Start"]
-                .Actions.Where(x => ActionFilters.BuffingFilter(EliteApi, x));
+            var actions = Config.BattleLists["Start"].Actions.ToList();
 
-            // Execute moves at target. 
-            Executor.UseBuffingActions(usable);
+            Executor.UseBuffingActions(actions
+                .Where(x => !x.IsUsedOnTarget && ActionFilters.BuffingFilter(EliteApi, x)));
+
+            // These begin the fight, so the trusts have to be there.
+            if (new SummonTrustsState(Memory).Check()) return;
+
+            foreach (var action in actions.Where(x => x.IsUsedOnTarget))
+            {
+                // Casting takes a while, in which the monster may have died or been claimed.
+                if (!UnitFilters.MobFilter(EliteApi, Target, Config)) return;
+                if (!ActionFilters.TargetedFilter(EliteApi, action, Target)) continue;
+
+                // Selects the monster and moves into range first.
+                Executor.UseTargetedActions(new[] {action}, Target, isRetryDelayed: true);
+            }
         }
     }
 }

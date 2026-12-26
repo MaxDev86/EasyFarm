@@ -38,6 +38,9 @@ Existing `.eup` settings and `.ewl` routes still load.
   spells can be set to Enemy, for example to damage undead.
 
 ### Fixed
+- Start actions used on the monster select it and move into range first; before, they were used on
+  whatever was selected in the game. They follow the buffs in the list and wait for trusts.
+- "Max Use" no longer allows one use too many.
 - After changing an action's name without Auto-Fill, the previous action is no longer used. The
   action is skipped, and the Log tab asks to auto-fill it.
 - A spell that cannot start, for example because it was not learned, no longer freezes the bot

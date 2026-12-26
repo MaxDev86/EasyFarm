@@ -11,6 +11,8 @@ These are covered by automated tests only.
 - Record a route; switch characters, or clear or load a route, while recording.
 - Cast short and long spells, including interrupted ones.
 - Use a spell that cannot be cast as the first Battle action; the actions below it should still be used.
+- Use an offensive Start action, with another monster selected in the game; it should be used on the
+  monster the bot is about to fight.
 - Fight undead with a cure set to Enemy in the Battle list; it should damage the monster.
 
 ## Known gaps

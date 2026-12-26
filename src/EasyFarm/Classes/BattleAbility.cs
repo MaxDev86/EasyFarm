@@ -518,6 +518,11 @@ namespace EasyFarm.Classes
         }
 
         /// <summary>
+        ///     Whether the move is used on the current target, which then has to be selected in the game.
+        /// </summary>
+        internal bool IsUsedOnTarget => Command != null && Command.EndsWith("<t>", StringComparison.Ordinal);
+
+        /// <summary>
         ///     Whether the command is still the one of another move, because the name was changed without auto-filling.
         /// </summary>
         internal bool IsCommandOutdated
