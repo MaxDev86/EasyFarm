@@ -32,6 +32,23 @@ namespace EasyFarm.Tests.Parsing
             Assert.StartsWith(prefix, ability.Command);
         }
 
+        [Theory]
+        [InlineData("Cure", "/magic Cure <me>")]
+        [InlineData("Stone", "/magic Stone <t>")]
+        [InlineData("Indi-Regen", "/magic Indi-Regen <me>")]
+        public void TheScrollOfASpellIsNotOffered(string name, string command)
+        {
+            Assert.Equal(command, Assert.Single(_sut.GetAbilitiesWithName(name)).Command);
+        }
+
+        [Theory]
+        [InlineData("Potion")]
+        [InlineData("Holy Water")]
+        public void AnItemNamedLikeAMonsterSkillIsStillOffered(string name)
+        {
+            Assert.Contains(_sut.GetAbilitiesWithName(name), x => x.AbilityType == AbilityType.Item);
+        }
+
         [Fact]
         public void ProvokeUsesItsRecastTimer()
         {

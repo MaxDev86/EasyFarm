@@ -20,6 +20,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Xml.Serialization;
@@ -494,16 +495,56 @@ namespace EasyFarm.Classes
             set { SetProperty(ref _tpCost, value); }
         }
 
+        /// <summary>
+        ///     What is sent to the game. Always ends with the chosen <see cref="TargetType"/>.
+        /// </summary>
         public string Command
         {
             get { return _command; }
-            set { SetProperty(ref _command, value); }
+            set { SetProperty(ref _command, WithTarget(value, TargetType)); }
         }
 
+        /// <summary>
+        ///     Who the move is used on. Changing it changes the <see cref="Command"/>; unknown keeps it as it is.
+        /// </summary>
         public TargetType TargetType
         {
             get { return _targetType; }
-            set { SetProperty(ref _targetType, value); }
+            set
+            {
+                // Both setters apply it, as a profile may list the two in any order.
+                if (SetProperty(ref _targetType, value)) Command = _command;
+            }
+        }
+
+        /// <summary>
+        ///     Whether the move is used on the current target, which then has to be selected in the game.
+        /// </summary>
+        internal bool IsUsedOnTarget => Command != null && Command.EndsWith("<t>", StringComparison.Ordinal);
+
+        /// <summary>
+        ///     Whether the command is still the one of another move, because the name was changed without auto-filling.
+        /// </summary>
+        internal bool IsCommandOutdated
+        {
+            get
+            {
+                if (string.IsNullOrWhiteSpace(Command) || string.IsNullOrWhiteSpace(Name)) return false;
+
+                // Ranged attacks are the only commands without a name.
+                var match = Regex.Match(Command, "^/(range|\\S+ +\"?(?<name>.+?)\"?) +<(me|t)>$");
+                if (!match.Success) return false;
+
+                var name = match.Groups["name"].Success ? match.Groups["name"].Value : "Ranged";
+                return !name.Equals(Name.Trim(), StringComparison.OrdinalIgnoreCase);
+            }
+        }
+
+        private static string WithTarget(string command, TargetType target)
+        {
+            if (command == null) return null;
+            if (target != TargetType.Self && target != TargetType.Enemy) return command;
+            return Regex.Replace(command, "<(me|t)>$", target == TargetType.Self ? "<me>" : "<t>");
         }
 
         [JsonIgnore]

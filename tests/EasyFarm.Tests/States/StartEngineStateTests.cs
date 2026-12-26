@@ -3,6 +3,8 @@ using EasyFarm.Classes;
 using EasyFarm.States;
 using EasyFarm.Tests.TestTypes;
 using MemoryAPI.Chat;
+using System.Linq;
+using EasyFarm.ViewModels;
 using Xunit;
 
 namespace EasyFarm.Tests.States
@@ -25,6 +27,19 @@ namespace EasyFarm.Tests.States
 
             WriteChat();
             Assert.True(ActionFilters.BuffingFilter(MockEliteAPI.AsMemoryApi(), action));
+        }
+
+        [Fact]
+        public void ARenamedActionIsReportedUntilItIsAutoFilled()
+        {
+            var action = FindAbility();
+            action.Command = "/jobability Provoke <t>";
+            action.Name = "Renamed action";
+            MockConfig.BattleLists["Start"].Actions.Add(action);
+
+            new StartEngineState(CreateStateMemory()).Check();
+
+            Assert.Contains(new LogViewModel().LoggedItems.ToList(), x => x.ToString().Contains("Skipping Renamed action: its name was changed"));
         }
 
         private void WriteChat()

@@ -57,6 +57,10 @@ namespace EasyFarm.States
                 // Set our new target at the end so that we don't accidentaly cast on a new target.
                 Target = mobs.FirstOrDefault();
 
+                // The end state, which does this too, is skipped when the next target is found right away.
+                if (Target != null)
+                    foreach (var action in Config.BattleLists.Actions) action.Usages = 0;
+
                 // Update last time target was updated. 
                 _lastTargetCheck = DateTime.Now;
 

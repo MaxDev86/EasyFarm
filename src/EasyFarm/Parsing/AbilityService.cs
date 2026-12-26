@@ -47,6 +47,7 @@ namespace EasyFarm.Parsing
         private List<Ability> LoadResources(IMemoryAPI api)
         {
             List<Ability> resources = new List<Ability>();
+            var spellNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             SpellMapper spellMapper = new SpellMapper();
             AbilityMapper abilityMapper = new AbilityMapper();
@@ -62,11 +63,17 @@ namespace EasyFarm.Parsing
                 if (HasName(item?.Name))
                     resources.Add(itemMapper.Map(item));
                 if (HasName(spell?.Name))
+                {
                     resources.Add(spellMapper.Map(spell));
+                    spellNames.Add(spell.Name[0]);
+                }
                 if (HasName(ability?.Name))
                     resources.Add(abilityMapper.Map(ability));
             }
 
+            // An item that teaches a spell has the same name as the spell. Monster skills do not count, as they
+            // share their names with useful items, such as potions.
+            resources.RemoveAll(x => x.AbilityType == AbilityType.Item && spellNames.Contains(x.English));
             return resources;
         }
 

@@ -63,6 +63,9 @@ namespace EasyFarm.Classes
             if (string.IsNullOrWhiteSpace(action.Command))
                 yield return Result.Fail("Must have command");
 
+            if (action.IsCommandOutdated)
+                yield return Result.Fail("Command is for another action");
+
             // MP Check
             if (action.MpCost > fface.Player.MPCurrent)
                 yield return Result.Fail("Not enough mp");
@@ -84,7 +87,7 @@ namespace EasyFarm.Classes
             // Usage Limit Check. 
             if (action.UsageLimit != 0)
             {
-                if (action.Usages > action.UsageLimit)
+                if (action.Usages >= action.UsageLimit)
                     yield return Result.Fail("Max uses reached");
             }
 

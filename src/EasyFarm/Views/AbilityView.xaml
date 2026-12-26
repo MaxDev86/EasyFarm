@@ -36,7 +36,8 @@
                         Margin="5"
                         IsReadOnly="True"
                         ItemsSource="{Binding CommandTargets}"
-                        SelectedItem="{Binding TargetType}" />
+                        SelectedItem="{Binding TargetType}"
+                        ToolTip="Who the move is used on. Set it after Auto-Fill, for example to Enemy to cure undead in the Battle list. " />
                 </UniformGrid>
 
                 <!--  AutoFill  -->

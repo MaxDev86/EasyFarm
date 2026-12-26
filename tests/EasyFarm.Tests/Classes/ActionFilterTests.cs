@@ -116,12 +116,17 @@ namespace EasyFarm.Tests.Classes
                 VerifyActionNotUsable();
             }
 
-            [Fact]
-            public void ActionNotUsableWhenUsageLimitIsReached()
+            [Theory]
+            [InlineData(1, 0, true)]
+            [InlineData(1, 1, false)]
+            [InlineData(2, 1, true)]
+            [InlineData(2, 3, false)]
+            [InlineData(0, 5, true)] // No limit.
+            public void ActionUsableUntilUsageLimitIsReached(int limit, int usages, bool isUsable)
             {
-                _battleAbility.UsageLimit = 1;
-                _battleAbility.Usages = 2;
-                VerifyActionNotUsable();
+                _battleAbility.UsageLimit = limit;
+                _battleAbility.Usages = usages;
+                Assert.Equal(isUsable, ActionFilters.BuffingFilter(MockEliteAPI.AsMemoryApi(), _battleAbility));
             }
 
             [Theory]

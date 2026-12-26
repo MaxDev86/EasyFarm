@@ -57,6 +57,8 @@ namespace EasyFarm.States
             {
                 if (string.IsNullOrWhiteSpace(action.Command))
                     LogViewModel.Write($"Skipping {action.Name}: it has no command. Auto-fill it to use it.");
+                else if (action.IsCommandOutdated)
+                    LogViewModel.Write($"Skipping {action.Name}: its name was changed. Auto-fill it to use it.");
             }
 
             // Only run once at the FSM start. 

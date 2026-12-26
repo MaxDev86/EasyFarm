@@ -34,8 +34,16 @@ Existing `.eup` settings and `.ewl` routes still load.
 - Logs are written with Serilog instead of NLog, to one file per day in the `logs` folder next
   to the program. The newest 14 are kept. `NLog.config` and older `log*.txt` files are no
   longer used and can be deleted.
+- The target chosen next to an action's name is used; before, only Auto-Fill decided it. Cure
+  spells can be set to Enemy, for example to damage undead.
 
 ### Fixed
+- Auto-Fill no longer offers the scroll of a spell, an item with the same name, next to the spell.
+- Start actions used on the monster select it and move into range first; before, they were used on
+  whatever was selected in the game. They follow the buffs in the list and wait for trusts.
+- "Max Use" no longer allows one use too many, and always starts over with the next monster.
+- After changing an action's name without Auto-Fill, the previous action is no longer used. The
+  action is skipped, and the Log tab asks to auto-fill it.
 - A spell that cannot start, for example because it was not learned, no longer freezes the bot
   when used as a buff or for healing, and no longer blocks the actions below it in battle. It is
   tried again every 5 seconds, and the Log tab mentions it. The same goes for a buff or healing
