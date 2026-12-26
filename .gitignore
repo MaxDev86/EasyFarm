@@ -219,9 +219,6 @@ pip-log.txt
 *.eup.bad
 *.ewl
 
-# NLog
-!Nlog.config
-
 # Test Reports
 coverage/
 results.xml

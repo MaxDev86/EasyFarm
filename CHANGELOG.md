@@ -30,8 +30,10 @@ Existing `.eup` settings and `.ewl` routes still load.
 - The addon unloads itself a few seconds after the last EasyFarm window using it was closed or
   switched to another character.
 - Lines in the Log tab can be selected and copied, with Ctrl+C or the right-click menu.
-- The Log tab's lines are also saved to `logs\log.txt` next to the program, and the logs of
-  the last 14 earlier starts are kept instead of 3.
+- The Log tab's lines are also saved to the log file.
+- Logs are written with Serilog instead of NLog, to one file per day in the `logs` folder next
+  to the program. The newest 14 are kept. `NLog.config` and older `log*.txt` files are no
+  longer used and can be deleted.
 
 ### Fixed
 - Several EasyFarm windows can receive the chat of the same client.

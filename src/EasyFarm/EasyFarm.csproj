@@ -16,7 +16,8 @@
     <PackageReference Include="MahApps.Metro" Version="2.4.11" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
-    <PackageReference Include="NLog" Version="6.2.2" />
+    <PackageReference Include="Serilog" Version="4.3.0" />
+    <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
   </ItemGroup>
 
   <ItemGroup>
@@ -24,7 +25,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Update="NLog.config" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\WindowerAddon\**\*.lua" LinkBase="addons" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

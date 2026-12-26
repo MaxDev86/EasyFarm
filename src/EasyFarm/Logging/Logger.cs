@@ -19,7 +19,7 @@ namespace EasyFarm.Logging
 {
     public static class Logger
     {
-        public static ILogger Instance { get; set; } = new NLogTextFileLogger();
+        public static ILogger Instance { get; set; } = new SerilogFileLogger(SerilogFileLogger.DefaultDirectory);
 
         public static void Log(LogEntry logEntry)
         {
