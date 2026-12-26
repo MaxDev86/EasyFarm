@@ -3,7 +3,8 @@ _addon.author = 'EasyFarm'
 _addon.version = '2.0'
 _addon.commands = {'easyfarm'}
 
--- Forwards the chat log to the EasyFarm application so actions can react to it.
+-- Forwards the chat log, and the results of the player's own spells, to the EasyFarm application so
+-- actions can react to them.
 -- EasyFarm loads this addon and sends: //easyfarm connect <port> <token>
 -- Several EasyFarm windows can be connected at the same time. The addon unloads itself once
 -- the last one is gone.
@@ -11,6 +12,8 @@ _addon.commands = {'easyfarm'}
 -- Datagrams (loopback UDP), addon to application:
 --   EF2|<token>|H|               still here; sent on connecting and then regularly
 --   EF2|<token>|C|<mode>|<text>  chat line
+--   EF2|<token>|S|<index>|<message>  the player's spell was cast: index of the target, and the
+--                                number of the game's message about the result
 -- Application to addon:
 --   EF2|<token>|A                answer to H
 --   EF2|<token>|D                disconnect
@@ -70,6 +73,23 @@ windower.register_event('incoming text', function(original, _, mode)
         for token in pairs(connections) do
             send(token, 'C', tostring(mode or 0) .. '|' .. original:sub(1, 1000))
         end
+    end
+end)
+
+-- Not from the chat log: its wording depends on the language and on addons like battlemod.
+windower.register_event('action', function(act)
+    if act.category ~= 4 or not next(connections) then return end
+
+    local player = windower.ffxi.get_player()
+    if not player or act.actor_id ~= player.id then return end
+
+    local target = act.targets and act.targets[1]
+    local result = target and target.actions and target.actions[1]
+    local mob = result and windower.ffxi.get_mob_by_id(target.id)
+    if not mob or not mob.index then return end
+
+    for token in pairs(connections) do
+        send(token, 'S', mob.index .. '|' .. (result.message or 0))
     end
 end)
 

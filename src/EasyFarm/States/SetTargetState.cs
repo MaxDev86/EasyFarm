@@ -63,9 +63,14 @@ namespace EasyFarm.States
                 if (Target != null)
                 {
                     Memory.IsEndPending = true;
+                    Memory.HasFought = false;
 
                     // The end state does this too, but counts may also be left from an earlier run.
-                    foreach (var action in Config.BattleLists.Actions) action.Usages = 0;
+                    foreach (var action in Config.BattleLists.Actions)
+                    {
+                        action.Usages = 0;
+                        action.NoEffectOn = null;
+                    }
                 }
 
                 // Update last time target was updated. 

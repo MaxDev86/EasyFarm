@@ -44,6 +44,7 @@ namespace EasyFarm.States
             {
                 action.LastCast = DateTime.Now;
                 action.RetryAt = default(DateTime);
+                action.NoEffectOn = null;
 
                 // Not triggered by what was written while the bot was paused.
                 action.HandledChatId = ChatEntry.LatestId;
@@ -52,11 +53,15 @@ namespace EasyFarm.States
             // The target may be kept from before the pause.
             Memory.HandledChatId = ChatEntry.LatestId;
 
+            // A fight that ended during the pause is over; its End actions would come too late.
+            if (!UnitFilters.MobFilter(EliteApi, Target, Config)) Memory.IsEndPending = false;
+
             // The action filters skip these silently.
             foreach (var action in Config.BattleLists.Actions.Where(x => x.IsEnabled && !string.IsNullOrWhiteSpace(x.Name)))
             {
-                if (Config.BattleLists.Any(x => x.CurrentActions.Contains(action) && !x.IsUsable(action)))
-                    LogViewModel.Write($"Skipping {action.Name}: only trusts can be used in the Trusts list. Auto-fill it if it is one.");
+                var list = Config.BattleLists.FirstOrDefault(x => x.CurrentActions.Contains(action));
+                if (list != null && !list.IsUsable(action))
+                    LogViewModel.Write($"Skipping {action.Name}: {list.UnusableReason}");
                 else if (string.IsNullOrWhiteSpace(action.Command))
                     LogViewModel.Write($"Skipping {action.Name}: it has no command. Auto-fill it to use it.");
                 else if (action.IsCommandOutdated)

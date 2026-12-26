@@ -57,17 +57,29 @@ namespace EasyFarm.States
 
         public override void Run()
         {
-            // Execute moves.
-            var usable = Config.BattleLists["End"].CurrentActions
-                .Where(x => ActionFilters.BuffingFilter(EliteApi, x));
+            // This state also runs on every pass without a monster.
+            if (Memory.IsEndPending && (Memory.HasFought || IsKilledUnnoticed()))
+            {
+                var usable = Config.BattleLists["End"].UsableActions
+                    .Where(x => ActionFilters.BuffingFilter(EliteApi, x));
 
-            Executor.UseBuffingActions(usable);
+                Executor.UseBuffingActions(usable);
+            }
 
             // Reset all usage data to begin a new battle.
             foreach (var action in Config.BattleLists.Actions) action.Usages = 0;
 
             // Now the next target may be chosen.
             Memory.IsEndPending = false;
+        }
+
+        /// <summary>
+        ///     Whether the monster died in a fight too short to be noticed, for example from the pull. Someone else may
+        ///     have killed it too, so an action must have been used on it.
+        /// </summary>
+        private bool IsKilledUnnoticed()
+        {
+            return Target?.IsDead == true && Config.BattleLists.Actions.Any(x => x.IsUsedOnTarget && x.Usages > 0);
         }
     }
 }

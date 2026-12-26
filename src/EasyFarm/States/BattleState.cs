@@ -68,7 +68,7 @@ namespace EasyFarm.States
             ShouldRecycleBattleStateCheck();
             
             // Cast only one action to prevent blocking curing. 
-            var action = Config.BattleLists["Battle"].CurrentActions
+            var action = Config.BattleLists["Battle"].UsableActions
                 .FirstOrDefault(x => ActionFilters.TargetedFilter(EliteApi, x, Target));
             if (action == null) return;
             Executor.UseTargetedActions(new[] {action}, Target, isRetryDelayed: true);

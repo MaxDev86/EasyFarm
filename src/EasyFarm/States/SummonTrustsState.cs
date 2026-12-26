@@ -33,8 +33,7 @@ namespace EasyFarm.States
         /// <summary>Anything else never joins the party, and would be cast again and again.</summary>
         private IEnumerable<BattleAbility> FindTrusts()
         {
-            var list = Config.BattleLists["Trusts"];
-            return list.CurrentActions.Where(x => x.IsEnabled && list.IsUsable(x));
+            return Config.BattleLists["Trusts"].UsableActions.Where(x => x.IsEnabled);
         }
 
         private bool PartyHasSpace()

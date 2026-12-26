@@ -18,12 +18,15 @@ Existing `.eup` settings and `.ewl` routes still load.
 ### Added
 - Actions can be dragged to change their order or to move them to another list, with all their
   settings. Alt+Up and Alt+Down change the order too. Only trusts can be moved to
-  the Trusts list.
+  the Trusts list, and only there.
 - When a character is selected and when the bot is started, EasyFarm checks whether the in-game
   auto-target feature is on, which may make the character fight another monster than the bot chose, and
-  warns in a bar at the top of the window, which can also turn it off. This needs the addon and the English game client.
+  warns in a bar at the top of the window, which can also turn it off or open the setting for it. This
+  needs the addon and the English game client.
 - "Turn Off Auto-Target" in the Settings tab turns that feature off instead of only warning. It also
   works without the addon.
+- The licences of the libraries in EasyFarm are included in `THIRD-PARTY-NOTICES.txt`.
+- The publish profiles are part of the repository.
 
 ### Changed
 - The repository uses the same layout as Cure Please and VanaScope: `src/` for the
@@ -45,16 +48,19 @@ Existing `.eup` settings and `.ewl` routes still load.
   to the program. The newest 14 are kept. `NLog.config` and older `log*.txt` files are no
   longer used and can be deleted.
 - The target chosen next to an action's name is used; before, only Auto-Fill decided it. Cure
-  spells can be set to Enemy, for example to damage undead.
+  spells can be set to Enemy, for example to damage undead. With the addon, a cure without effect on a
+  monster is not used again in that fight, and does not count as a pull.
 
 ### Fixed
-- End actions are used after every fight; before, they were skipped when the next monster was found
-  right away.
+- End actions are used once after every fight. Before, they were skipped when the next monster was
+  found right away, and otherwise used again and again until there was one. A fight that ended while
+  the bot was paused does not count.
 - Auto-Fill no longer offers the scroll of a spell, an item with the same name, next to the spell.
 - Start actions used on the monster select it and move into range first; before, they were used on
   whatever was selected in the game. They follow the buffs in the list and wait for trusts.
-- An action in the Trusts list that is not a trust no longer keeps the bot from fighting. It is
-  turned off when it is filled in or activated there, and skipped in existing settings.
+- An action in the Trusts list that is not a trust no longer keeps the bot from fighting, and a trust
+  in another list is no longer summoned again and again. They are turned off when they are filled in
+  or activated there. In existing settings they are skipped, and the Log tab mentions them.
 - A buff in the Pull list, or a Pull action set for other monsters, no longer keeps the bot from
   walking up to the monster. Battle actions no longer wait for a pull that is not meant for the
   monster.

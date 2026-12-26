@@ -57,6 +57,12 @@ namespace EasyFarm.States
         public bool IsEndPending { get; set; }
 
         /// <summary>
+        ///     Whether the player or the party was seen fighting the current target. It may only have been chosen, and
+        ///     then been claimed by someone else.
+        /// </summary>
+        public bool HasFought { get; set; }
+
+        /// <summary>
         ///     The newest chat line that does not concern the current target: it was handled, or it arrived
         ///     before the target was chosen or the bot was started.
         /// </summary>

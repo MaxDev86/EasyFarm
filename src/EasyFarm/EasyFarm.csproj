@@ -26,6 +26,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="..\..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\WindowerAddon\**\*.lua" LinkBase="addons" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

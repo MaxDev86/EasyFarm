@@ -35,6 +35,9 @@ namespace EasyFarm.Classes
         /// <summary>How long other actions go first after a spell that could not be cast.</summary>
         private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(5);
 
+        /// <summary>How long the addon may take to report the result of a spell.</summary>
+        private static readonly TimeSpan ResultTimeout = TimeSpan.FromSeconds(1);
+
         private readonly IMemoryAPI _fface;
 
         public Executor(IMemoryAPI fface)
@@ -123,6 +126,7 @@ namespace EasyFarm.Classes
                 TimeWaiter.Pause(100);
 
                 var chatId = ChatEntry.LatestId;
+                var resultBefore = _fface.Chat.LastSpellResult;
                 var result = Use(action, () => IsReady(action, target));
 
                 // The states decide on the next pass whether to try again or to choose another monster.
@@ -133,6 +137,25 @@ namespace EasyFarm.Classes
                 if (result == CastResult.NotStarted && isRetryDelayed) DelayRetry(action, "did not start");
 
                 TimeWaiter.Pause(Config.Instance.GlobalCooldown);
+
+                if (result == CastResult.Completed && action.IsCureOnTarget && IsWithoutDamage(target, resultBefore))
+                {
+                    action.NoEffectOn = target;
+                    LogViewModel.Write($"{action.Name} has no effect on {target.Name}; it is not used again in this fight");
+                }
+            }
+        }
+
+        /// <summary>Whether the addon reports that the spell did not damage the monster. False without the addon.</summary>
+        private bool IsWithoutDamage(IUnit target, SpellResult resultBefore)
+        {
+            var deadline = DateTime.Now + ResultTimeout;
+            while (true)
+            {
+                var result = _fface.Chat.LastSpellResult;
+                if (result != resultBefore && result?.TargetId == target.Id) return result.IsWithoutDamage;
+                if (!_fface.Chat.IsConnected || DateTime.Now >= deadline) return false;
+                TimeWaiter.Pause(50);
             }
         }
 

@@ -51,7 +51,7 @@ namespace EasyFarm.Tests.Views
                     var text = panel.Children.OfType<TextBlock>().Single();
                     Assert.Equal(AutoTargetCheck.Warning, text.Text);
                     Assert.Equal(TextWrapping.Wrap, text.TextWrapping);
-                    Assert.Equal(new[] { master.DismissWarningCommand, master.TurnOffAutoTargetCommand },
+                    Assert.Equal(new[] { master.DismissWarningCommand, master.TurnOffAutoTargetCommand, master.ShowBattleSettingsCommand },
                         panel.Children.OfType<Button>().Select(x => x.Command));
 
                     AppServices.SendAutoTarget(false);

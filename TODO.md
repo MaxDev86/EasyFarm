@@ -13,7 +13,8 @@ These are covered by automated tests only.
 - Use a spell that cannot be cast as the first Battle action; the actions below it should still be used.
 - Use an offensive Start action, with another monster selected in the game; it should be used on the
   monster the bot is about to fight.
-- Use an End action with several monsters close together; it should be used after every fight.
+- Use an End action with several monsters close together, and with none left; it should be used once
+  after every fight, and not before the first one or right after a pause.
 - Use only a buff in the Pull list; it should be used, and the bot should still walk up and fight.
 - Use a spell without a use limit in the Battle list, with several monsters attacking; there should be
   no "A command error occurred" when a monster dies and the next one is chosen.
@@ -22,20 +23,17 @@ These are covered by automated tests only.
   tab, it should be turned off instead.
 - Drag actions within a list, to other lists and onto the name of a closed list, also while the bot
   is running.
-- Fight undead with a cure set to Enemy in the Battle list; it should damage the monster.
+- Fight undead with a cure set to Enemy in the Battle list; it should damage the monster. On other
+  monsters it should be used once on each, and then the next action; in the Pull list the bot should walk up
+  and fight.
 
 ## Known gaps
 - Some instanced wave battlefields do not expose monsters the way other zones do, so no
   targets are found there.
 
-## Next
-- Turn off trusts that are activated or filled in outside the Trusts list, skip them there while the
-  bot is running, and mention it in the Log tab. They are treated as buffs there: the bot does not
-  check whether they are already in the party.
-- Add the publish profiles (`src/EasyFarm/Properties/PublishProfiles/*.pubxml`) to the repository;
-  `.gitignore` excludes them.
-
 ## Planned features
 - More farming modes (FoV, GoV, Dynamis)
 - Detection avoidance
 - Inventory control
+- Read the in-game auto-target setting from memory instead of asking with `/autotarget`, once FFXI.Memory
+  provides it. The warning would then need no addon and work in every client language.

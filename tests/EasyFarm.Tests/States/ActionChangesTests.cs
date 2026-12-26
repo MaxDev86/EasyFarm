@@ -67,6 +67,7 @@ namespace EasyFarm.Tests.States
             for (var i = 0; i < 20; i++) list.Actions.Add(new BattleAbility());
             var memory = CreateStateMemory();
             memory.Target = FindUnit();
+            memory.HasFought = true;
             if (type == typeof(WeaponskillState)) MockEliteAPI.Player.Status = Status.Fighting;
             var state = (IState)Activator.CreateInstance(type, memory);
             var model = new BattlesViewModel();
@@ -78,6 +79,7 @@ namespace EasyFarm.Tests.States
             {
                 while (!stop.IsCancellationRequested)
                 {
+                    memory.IsEndPending = true;
                     state.Check();
                     if (isRun) state.Run();
                     passes++;

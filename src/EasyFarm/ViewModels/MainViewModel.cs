@@ -17,6 +17,7 @@
 // ///////////////////////////////////////////////////////////////////
 
 using System.Collections.ObjectModel;
+using System.Linq;
 using EasyFarm.Infrastructure;
 
 namespace EasyFarm.ViewModels
@@ -56,6 +57,16 @@ namespace EasyFarm.ViewModels
         {
             get { return _selectedIndex; }
             set { SetProperty(ref _selectedIndex, value); }
+        }
+
+        /// <summary>
+        ///     Switches to the Settings tab, with the battle settings open.
+        /// </summary>
+        public void ShowBattleSettings()
+        {
+            var settings = ViewModels.OfType<SettingsViewModel>().Single();
+            SelectedIndex = ViewModels.IndexOf(settings);
+            settings.ShowBattleSettings();
         }
     }
 }

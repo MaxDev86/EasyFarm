@@ -184,7 +184,7 @@ namespace EasyFarm.ViewModels
             var source = FindListContainingAbility(action);
             if (source == null || !BattleLists.Contains(target)) return false;
             if (source == target || action.IsBlank) return true;
-            return target.Name == "Trusts" == (action.AbilityType == AbilityType.Trust);
+            return target.IsUsable(action);
         }
 
         /// <summary>

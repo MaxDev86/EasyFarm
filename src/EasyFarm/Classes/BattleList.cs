@@ -84,13 +84,26 @@ namespace EasyFarm.Classes
         public IReadOnlyList<BattleAbility> CurrentActions => _currentActions;
 
         /// <summary>
+        ///     The <see cref="CurrentActions"/> that can be used in this list. Profiles may contain others.
+        /// </summary>
+        [JsonIgnore]
+        public IEnumerable<BattleAbility> UsableActions => CurrentActions.Where(IsUsable);
+
+        /// <summary>
         ///     Whether the action is one the bot can use in this list. It waits for everything in the trusts list to
-        ///     join the party, which only trusts can do.
+        ///     join the party, which only trusts can do. Elsewhere, it would summon trusts that are already there.
         /// </summary>
         internal bool IsUsable(BattleAbility action)
         {
-            return Name != "Trusts" || action.AbilityType == AbilityType.Trust;
+            return Name == "Trusts" == (action.AbilityType == AbilityType.Trust);
         }
+
+        /// <summary>
+        ///     Why an action cannot be used in this list, to go after its name.
+        /// </summary>
+        internal string UnusableReason => Name == "Trusts"
+            ? "only trusts can be used in the Trusts list. Auto-Fill it if it is one."
+            : "trusts can only be used in the Trusts list. Move it there.";
 
         private void Watch(BattleAbility action)
         {
@@ -119,7 +132,7 @@ namespace EasyFarm.Classes
             if (!action.IsEnabled || action.IsBlank || IsUsable(action) || !Actions.Contains(action)) return;
 
             action.IsEnabled = false;
-            AppServices.InformUser("{0} was turned off: only trusts can be used in the Trusts list. Auto-Fill it if it is one.", action.DisplayName);
+            AppServices.InformUser("{0} was turned off: {1}", action.DisplayName, UnusableReason);
         }
     }
 }

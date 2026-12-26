@@ -32,7 +32,7 @@ Development has slowed, and mostly happens on the weekends.
 * Administrator rights, needed to read the game's memory
 
 #### Chat Addon
-Actions with a chat trigger, and recovering from "Unable to see" messages, need the EasyFarm addon. Everything else works without it.
+Actions with a chat trigger, and recovering from "Unable to see" messages, need the EasyFarm addon. It also reports when a cure has no effect on a monster, so that it is not cast again in that fight. Everything else works without it.
 
 Copy the `addons/EasyFarm` folder next to `EasyFarm.exe` into `Windower4/addons`. EasyFarm loads the addon when you select a character, and the addon unloads itself when no EasyFarm window uses it any more. Copy the folder again whenever you update EasyFarm. The bottom right corner of the window shows whether chat is connected.
 
@@ -77,6 +77,12 @@ dotnet test EasyFarm.slnx
 
 The tests do not need the game.
 
+To publish a single `EasyFarm.exe` to `publish/Release/`, use the Release publish profile in Visual Studio or run:
+
+```
+dotnet publish src/EasyFarm/EasyFarm.csproj -p:PublishProfile=Release
+```
+
 #### Special Thanks!
 
 * The FFEVO Team for producing the previous memory reading api this program could not operate without.
@@ -100,7 +106,7 @@ The tests do not need the game.
 1. Click the Reset Character button. 
 
 ##### Why is the program not targeting mobs correctly or not at all?
-* Turn off the in-game auto-target feature with `/autotarget off`, or check Turn Off Auto-Target under Battle Settings in the Settings tab. With the addon connected, a yellow bar at the top of the window warns when it is on.
+* Turn off the in-game auto-target feature with `/autotarget off`, or check Turn Off Auto-Target under Battle Settings in the Settings tab. With the addon connected, a yellow bar at the top of the window warns when it is on; its Settings button opens that setting.
 
 ##### Why does the view switch to first person?
 * EasyFarm steers in first person, where the character runs in the direction it faces. It stays in first person when it stops; press numpad 5 to switch back.

@@ -10,7 +10,10 @@
     <ScrollViewer HorizontalScrollBarVisibility="Auto"
                   VerticalScrollBarVisibility="Auto">
         <StackPanel>
-            <Expander Header="Battle Settings" Margin="0, 5">
+            <Expander Header="Battle Settings"
+                      Margin="0, 5"
+                      IsExpanded="{Binding AreBattleSettingsExpanded}"
+                      Expanded="OnBattleSettingsExpanded">
                 <UniformGrid Columns="2">
                     <CheckBox Content="Engage"
                       ToolTip="Sets whether the player should engage the target."
