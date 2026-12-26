@@ -190,16 +190,11 @@ namespace EasyFarm.Classes
 
         private async Task CheckAsync(bool isTurnOffRequested)
         {
-            var isOn = await AskAsync();
-
-            // No answer may also mean that the client has another language.
+            // Before asking: a client in another language gives no answer that can be read.
             var isToBeTurnedOff = isTurnOffRequested || Config.Instance.TurnOffAutoTarget;
-            if (isOn != false && isToBeTurnedOff)
-            {
-                SendOff();
-                isOn = await AskAsync();
-            }
+            if (isToBeTurnedOff) SendOff();
 
+            var isOn = await AskAsync();
             if (isOn != null || isToBeTurnedOff) Report(isOn == true);
         }
 
