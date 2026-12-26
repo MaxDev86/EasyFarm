@@ -57,11 +57,14 @@ namespace EasyFarm.States
 
         public override void Run()
         {
-            // Execute moves.
-            var usable = Config.BattleLists["End"].UsableActions
-                .Where(x => ActionFilters.BuffingFilter(EliteApi, x));
+            // This state also runs on every pass without a monster. A fight may be too short to be noticed.
+            if (Memory.IsEndPending && (Memory.HasFought || Target?.IsDead == true))
+            {
+                var usable = Config.BattleLists["End"].UsableActions
+                    .Where(x => ActionFilters.BuffingFilter(EliteApi, x));
 
-            Executor.UseBuffingActions(usable);
+                Executor.UseBuffingActions(usable);
+            }
 
             // Reset all usage data to begin a new battle.
             foreach (var action in Config.BattleLists.Actions) action.Usages = 0;

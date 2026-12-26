@@ -13,7 +13,8 @@ These are covered by automated tests only.
 - Use a spell that cannot be cast as the first Battle action; the actions below it should still be used.
 - Use an offensive Start action, with another monster selected in the game; it should be used on the
   monster the bot is about to fight.
-- Use an End action with several monsters close together; it should be used after every fight.
+- Use an End action with several monsters close together, and with none left; it should be used once
+  after every fight, and not before the first one.
 - Use only a buff in the Pull list; it should be used, and the bot should still walk up and fight.
 - Use a spell without a use limit in the Battle list, with several monsters attacking; there should be
   no "A command error occurred" when a monster dies and the next one is chosen.

@@ -79,6 +79,9 @@ namespace EasyFarm.Tests.States
             sut.Check();
             Assert.Equal(first, memory.Target.Id);
             Assert.False(end.Check());
+            MockEliteAPI.Player.Status = Status.Fighting;
+            new SetFightingState(memory).Check();
+            MockEliteAPI.Player.Status = Status.Standing;
 
             alive.Id = Next;
             Thread.Sleep(TimeSpan.FromSeconds(Constants.UnitArrayCheckRate + 0.1));
@@ -90,6 +93,7 @@ namespace EasyFarm.Tests.States
             Assert.Equal("/jobability Refresh <me>", MockEliteAPI.Windower.LastCommand);
             sut.Check();
             Assert.Equal(Next, memory.Target.Id);
+            Assert.False(memory.HasFought);
         }
 
         private void AddMonster(int id)

@@ -32,6 +32,9 @@ namespace EasyFarm.States
         public override bool Check()
         {
             if (UnitFilters.MobFilter(EliteApi, Target, Config))
+            {
+                if (Target.Status == Status.Fighting || EliteApi.Player.Status == Status.Fighting) Memory.HasFought = true;
+
                 // Wait for a pull on this monster, also while it is on recast. Buffs, pulls for other monsters 
                 // and outdated commands never pull it. 
                 if (!Config.BattleLists["Pull"].UsableActions.Any(x =>
@@ -39,6 +42,7 @@ namespace EasyFarm.States
                     return IsFighting = true;
                 else
                     return IsFighting = Target.Status.Equals(Status.Fighting);
+            }
 
             return IsFighting = false;
         }

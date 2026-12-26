@@ -138,6 +138,7 @@ namespace EasyFarm.Tests.States
             new PullState(_memory).Run();
             Assert.False(new HealingState(_memory).Check());
             new HealingState(_memory).Run();
+            _memory.IsEndPending = _memory.HasFought = true;
             new EndState(_memory).Run();
             MockEliteAPI.Player.Status = Status.Fighting;
             new WeaponskillState(_memory).Run();
