@@ -80,6 +80,7 @@ namespace EasyFarm.ViewModels
             SaveCommand = new RelayCommand(Save);
             LoadCommand = new RelayCommand(Load);
             TurnOffAutoTargetCommand = new RelayCommand(() => AutoTargetCheck?.TurnOff());
+            ShowBattleSettingsCommand = new RelayCommand(() => mainViewModel?.ShowBattleSettings());
             DismissWarningCommand = new RelayCommand(() => WarningText = "");
             SelectProcessCommand = new AsyncRelayCommand(SelectProcess);
         }
@@ -206,6 +207,11 @@ namespace EasyFarm.ViewModels
         ///     Command to turn off the game's auto-target feature.
         /// </summary>
         public ICommand TurnOffAutoTargetCommand { get; }
+
+        /// <summary>
+        ///     Command to show the setting that always turns off auto-target.
+        /// </summary>
+        public ICommand ShowBattleSettingsCommand { get; }
 
         /// <summary>
         ///     Command to hide the warning until the next one.

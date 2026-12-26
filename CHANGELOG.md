@@ -21,7 +21,8 @@ Existing `.eup` settings and `.ewl` routes still load.
   the Trusts list, and only there.
 - When a character is selected and when the bot is started, EasyFarm checks whether the in-game
   auto-target feature is on, which may make the character fight another monster than the bot chose, and
-  warns in a bar at the top of the window, which can also turn it off. This needs the addon and the English game client.
+  warns in a bar at the top of the window, which can also turn it off or open the setting for it. This
+  needs the addon and the English game client.
 - "Turn Off Auto-Target" in the Settings tab turns that feature off instead of only warning. It also
   works without the addon.
 - The licences of the libraries in EasyFarm are included in `THIRD-PARTY-NOTICES.txt`.

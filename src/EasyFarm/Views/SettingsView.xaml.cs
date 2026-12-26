@@ -15,7 +15,7 @@
 // You should have received a copy of the GNU General Public License
 // If not, see <http://www.gnu.org/licenses/>.
 // ///////////////////////////////////////////////////////////////////
-using EasyFarm.ViewModels;
+using System.Windows;
 
 namespace EasyFarm.Views
 {
@@ -27,7 +27,14 @@ namespace EasyFarm.Views
         public SettingsView()
         {
             InitializeComponent();
-            DataContext = new SettingsViewModel();
+        }
+
+        /// <summary>
+        ///     The tab may have been scrolled down when the warning bar opens these settings.
+        /// </summary>
+        private void OnBattleSettingsExpanded(object sender, RoutedEventArgs e)
+        {
+            ((FrameworkElement)sender).BringIntoView();
         }
     }
 }

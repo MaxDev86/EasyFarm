@@ -34,6 +34,27 @@ namespace EasyFarm.ViewModels
 
         public ICommand RestoreDefaultsCommand { get; set; }
 
+        private bool _areBattleSettingsExpanded;
+
+        /// <summary>
+        ///     Whether the battle settings are open in the tab.
+        /// </summary>
+        public bool AreBattleSettingsExpanded
+        {
+            get { return _areBattleSettingsExpanded; }
+            set { SetProperty(ref _areBattleSettingsExpanded, value); }
+        }
+
+        /// <summary>
+        ///     Opens the battle settings and scrolls to them.
+        /// </summary>
+        public void ShowBattleSettings()
+        {
+            // Closed first: the view only scrolls when they are opened.
+            AreBattleSettingsExpanded = false;
+            AreBattleSettingsExpanded = true;
+        }
+
         public bool ShouldEngage
         {
             get { return Config.Instance.IsEngageEnabled; }
