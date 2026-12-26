@@ -185,6 +185,11 @@ namespace MemoryAPI.Chat
             if (fields[0] == OldProtocol) _isOutdated = true;
             if (fields[0] != Protocol) return;
 
+            var mode = 0;
+            var isGreeting = fields[2] == "H" && fields.Length == 4;
+            var isChat = fields[2] == "C" && fields.Length == 5 && int.TryParse(fields[3], out mode);
+            if (!isGreeting && !isChat) return;
+
             _isOutdated = false;
             lock (_statusLock)
             {
@@ -193,13 +198,11 @@ namespace MemoryAPI.Chat
                 SetStatus(ChatStatus.Connected);
             }
 
-            if (fields[2] == "H")
+            if (isGreeting)
             {
                 Answer("A");
                 return;
             }
-
-            if (fields[2] != "C" || fields.Length != 5 || !int.TryParse(fields[3], out var mode)) return;
 
             ChatEntries.Enqueue(new ChatEntry
             {

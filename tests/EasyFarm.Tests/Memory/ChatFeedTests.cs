@@ -52,6 +52,21 @@ namespace EasyFarm.Tests.Memory
         }
 
         [Fact]
+        public void MalformedDatagramsDoNotCountAsAnAnswer()
+        {
+            Send($"EF2|{_sut.Token}|C|no mode");
+            Send($"EF2|{_sut.Token}|C|x|no number");
+            Send($"EF2|{_sut.Token}|H|too|long");
+            Send($"EF2|{_sut.Token}|X|");
+            Thread.Sleep(300);
+            Assert.Equal(ChatStatus.Connecting, _sut.Status);
+
+            Send($"EF2|{_sut.Token}|H|");
+            Assert.True(SpinWait.SpinUntil(() => _sut.Status == ChatStatus.Connected, 5000));
+            Assert.Empty(_sut.ChatEntries);
+        }
+
+        [Fact]
         public void OnlyTheNewestLinesAreKept()
         {
             for (var i = 0; i < 600; i++)
