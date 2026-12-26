@@ -86,11 +86,11 @@ namespace EasyFarm.Classes
             var leader = FindLeader(name);
             if (leader == null) return;
 
-            _seenAt = _clock();
             var position = leader.Position;
             // Not placed on the map yet.
             if (position.X == 0 && position.Y == 0 && position.Z == 0) return;
 
+            _seenAt = _clock();
             Add(position);
         }
 

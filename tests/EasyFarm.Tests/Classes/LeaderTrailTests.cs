@@ -211,13 +211,16 @@ namespace EasyFarm.Tests.Classes
             Assert.Equal(0, _sut.Count);
         }
 
-        [Fact]
-        public void ThePathOfSomebodyWhoIsLongGoneIsForgottenDuringAPause()
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)] // Still listed, but without a position.
+        public void ThePathOfSomebodyWhoIsLongGoneIsForgottenDuringAPause(bool isListed)
         {
             _client.Player.Position = new Position { X = -20 };
             _time = 100000;
             Record((5, 0), (7, 0));
-            _leader.IsRendered = false;
+            _leader.IsRendered = isListed;
+            _leader.Position = new Position();
 
             _time += 60000;
             _sut.Record();
@@ -225,6 +228,7 @@ namespace EasyFarm.Tests.Classes
             Assert.Equal(2, _sut.Count);
 
             _time += 1;
+            _sut.Record();
             _sut.Trim(5);
             Assert.Equal(0, _sut.Count);
         }
