@@ -34,7 +34,7 @@ namespace EasyFarm.States
         private IEnumerable<BattleAbility> FindTrusts()
         {
             var list = Config.BattleLists["Trusts"];
-            return list.Actions.Where(x => x.IsEnabled && list.IsUsable(x));
+            return list.CurrentActions.Where(x => x.IsEnabled && list.IsUsable(x));
         }
 
         private bool PartyHasSpace()

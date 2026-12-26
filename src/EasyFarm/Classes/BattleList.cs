@@ -17,11 +17,13 @@
 // ///////////////////////////////////////////////////////////////////
 using EasyFarm.Infrastructure;
 using CommunityToolkit.Mvvm.ComponentModel;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Linq;
 using EasyFarm.Parsing;
+using Newtonsoft.Json;
 
 
 namespace EasyFarm.Classes
@@ -30,6 +32,7 @@ namespace EasyFarm.Classes
     {
         private string _name;
         private ObservableCollection<BattleAbility> _value;
+        private volatile BattleAbility[] _currentActions = new BattleAbility[0];
 
         public BattleList()
         {
@@ -47,6 +50,10 @@ namespace EasyFarm.Classes
             set { SetProperty(ref _name, value); }
         }
 
+        /// <summary>
+        ///     The actions as shown in the window, whose thread is the only one that may read or change this
+        ///     collection. The bot uses <see cref="CurrentActions"/>.
+        /// </summary>
         public ObservableCollection<BattleAbility> Actions
         {
             get {
@@ -61,12 +68,20 @@ namespace EasyFarm.Classes
                 }
 
                 SetProperty(ref _value, value);
+                _currentActions = value?.ToArray() ?? new BattleAbility[0];
                 if (value == null) return;
 
                 value.CollectionChanged += OnActionsChanged;
                 foreach (var action in value) Watch(action);
             }
         }
+
+        /// <summary>
+        ///     A copy of the actions that is replaced, never changed, when they change. The bot can go through it on
+        ///     its own thread while the user adds, moves or removes actions.
+        /// </summary>
+        [JsonIgnore]
+        public IReadOnlyList<BattleAbility> CurrentActions => _currentActions;
 
         /// <summary>
         ///     Whether the action is one the bot can use in this list. It waits for everything in the trusts list to
@@ -85,6 +100,8 @@ namespace EasyFarm.Classes
 
         private void OnActionsChanged(object sender, NotifyCollectionChangedEventArgs e)
         {
+            _currentActions = _value.ToArray();
+
             if (e.Action == NotifyCollectionChangedAction.Move) return;
             foreach (var action in e.OldItems?.Cast<BattleAbility>() ?? Enumerable.Empty<BattleAbility>())
                 action.PropertyChanged -= OnActionChanged;

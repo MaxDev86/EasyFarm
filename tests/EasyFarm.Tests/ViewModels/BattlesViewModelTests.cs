@@ -163,6 +163,40 @@ namespace EasyFarm.Tests.ViewModels
         }
 
         [Fact]
+        public void TheBotSeesEveryChangeButNotWhileItGoesThroughAList()
+        {
+            var list = _sut.BattleLists["Battle"];
+            var before = list.CurrentActions;
+
+            _sut.MoveAction(Find("A"), list, 3);
+            Assert.Equal("ABC", string.Concat(before.Select(x => x.Name)));
+            Assert.Equal(list.Actions, list.CurrentActions);
+
+            _sut.MoveAction(Find("B"), _sut.BattleLists["Start"], 0);
+            Assert.Equal(list.Actions, list.CurrentActions);
+            Assert.Equal("B", Assert.Single(_sut.BattleLists["Start"].CurrentActions).Name);
+
+            _sut.SelectedList = list;
+            _sut.AddActionCommand.Execute(null);
+            Assert.Equal(list.Actions, list.CurrentActions);
+
+            _sut.ClearActionsCommand.Execute(null);
+            Assert.Equal(list.Actions, list.CurrentActions);
+        }
+
+        [Fact]
+        public void TheCurrentActionsAreAvailableAfterLoadingAProfile()
+        {
+            var json = Newtonsoft.Json.JsonConvert.SerializeObject(Config.Instance);
+            Assert.DoesNotContain("CurrentActions", json);
+
+            var lists = Newtonsoft.Json.JsonConvert.DeserializeObject<Config>(json).BattleLists;
+
+            Assert.All(lists, x => Assert.Equal(x.Actions, x.CurrentActions));
+            Assert.Equal(new[] { "A", "B", "C" }, lists["Battle"].CurrentActions.Select(x => x.Name));
+        }
+
+        [Fact]
         public void AnActionOfAReplacedProfileIsNotMoved()
         {
             var action = Find("A");

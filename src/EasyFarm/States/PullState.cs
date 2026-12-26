@@ -42,7 +42,7 @@ namespace EasyFarm.States
 
             // Not IsFighting: that is set right away when there are only buffs, which would then never be used. 
             if (Target.Status.Equals(Status.Fighting)) return false;
-            return Config.BattleLists["Pull"].Actions.Any(x => x.IsEnabled);
+            return Config.BattleLists["Pull"].CurrentActions.Any(x => x.IsEnabled);
         }
 
         public override void Enter()
@@ -56,7 +56,7 @@ namespace EasyFarm.States
         /// </summary>
         public override void Run()
         {
-            var actions = Config.BattleLists["Pull"].Actions.ToList();
+            var actions = Config.BattleLists["Pull"].CurrentActions.ToList();
             var usable = actions.Where(x => ActionFilters.TargetedFilter(EliteApi, x, Target)).ToList();
             Executor.UseTargetedActions(usable, Target);
         }

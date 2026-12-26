@@ -52,6 +52,7 @@ Existing `.eup` settings and `.ewl` routes still load.
   turned off when it is filled in or activated there, and skipped in existing settings.
 - A buff in the Pull list, or a Pull action set for other monsters, no longer keeps the bot from
   walking up to the monster. Battle actions no longer wait for a pull when the list only has buffs.
+- Adding, deleting or clearing actions while the bot is running can no longer make it fail or pause.
 - "Max Use" no longer allows one use too many, and always starts over with the next monster.
 - After changing an action's name without Auto-Fill, the previous action is no longer used. The
   action is skipped, and the Log tab asks to auto-fill it.

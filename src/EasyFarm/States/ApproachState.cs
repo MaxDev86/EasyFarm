@@ -46,7 +46,7 @@ namespace EasyFarm.States
             if (Target.Status.Equals(Status.Fighting)) return true;
 
             // Only those used on this monster can pull it. 
-            var usable = Config.BattleLists["Pull"].Actions
+            var usable = Config.BattleLists["Pull"].CurrentActions
                 .Where(x => x.IsUsedOnTarget && ActionFilters.TargetedFilter(EliteApi, x, Target));
 
             // Approach when there are no pulling moves available. 

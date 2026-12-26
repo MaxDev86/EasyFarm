@@ -50,7 +50,7 @@ namespace EasyFarm.States
 
         public override void Run()
         {
-            var actions = Config.BattleLists["Start"].Actions.ToList();
+            var actions = Config.BattleLists["Start"].CurrentActions.ToList();
 
             Executor.UseBuffingActions(actions
                 .Where(x => !x.IsUsedOnTarget && ActionFilters.BuffingFilter(EliteApi, x)));
