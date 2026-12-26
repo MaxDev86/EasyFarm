@@ -118,8 +118,7 @@ namespace EasyFarm.Classes
             {
                 if (IsGone(target)) return;
 
-                MoveIntoActionRange(target, action);
-                if (IsGone(target)) return;
+                if (!MoveIntoActionRange(target, action) || IsGone(target)) return;
 
                 _fface.Navigator.FaceHeading(target.Position);
                 Player.SetTarget(_fface, target);
@@ -208,14 +207,14 @@ namespace EasyFarm.Classes
             return !IsGone(target) && _fface.Target.ID == target.Id;
         }
 
-        private void MoveIntoActionRange(IUnit target, BattleAbility action)
+        /// <returns>False when the monster is gone and its id may belong to another one.</returns>
+        private bool MoveIntoActionRange(IUnit target, BattleAbility action)
         {
-            if (target.Distance > action.Distance)
-            {
-                _fface.Navigator.DistanceTolerance = action.Distance;
-                _fface.Navigator.GotoNPC(target.Id, Config.Instance.IsObjectAvoidanceEnabled);
-            }
-        }        
+            if (target.Distance <= action.Distance) return true;
+
+            _fface.Navigator.DistanceTolerance = action.Distance;
+            return _fface.Navigator.GotoNPC(target.Id, Config.Instance.IsObjectAvoidanceEnabled);
+        }
 
         private CastResult CastAbility(BattleAbility ability, Func<bool> isReady)
         {

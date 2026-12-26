@@ -35,16 +35,18 @@ namespace EasyFarm.Tests.States
         }
 
         [Theory]
-        [InlineData(false, 1)]
-        [InlineData(true, 0)]
-        public void AMonsterThatDisappearedOnTheWayIsNotAttacked(bool hasDisappeared, int turns)
+        [InlineData(false, false, 1)]
+        [InlineData(true, false, 0)]
+        [InlineData(false, true, 0)]
+        public void AMonsterThatDisappearedOnTheWayIsNotAttacked(bool isDead, bool isReplaced, int turns)
         {
             var target = (MockUnit)FindUnit();
             var memory = CreateStateMemory();
             memory.Target = target;
             MockConfig.IsApproachEnabled = true;
             MockEliteAPI.Target.SetNPCTarget(target.Id);
-            MockEliteAPI.Navigator.OnGotoNPC = () => target.IsDead = hasDisappeared;
+            MockEliteAPI.Navigator.OnGotoNPC = () => target.IsDead = isDead;
+            MockEliteAPI.Navigator.IsUnitReplaced = isReplaced;
 
             new ApproachState(memory).Run();
 
@@ -52,14 +54,17 @@ namespace EasyFarm.Tests.States
             Assert.Equal(turns, MockEliteAPI.Navigator.TurnCount);
         }
 
-        [Fact]
-        public void AnActionIsNotUsedOnAMonsterThatDisappearedOnTheWay()
+        [Theory]
+        [InlineData(true, false)]
+        [InlineData(false, true)]
+        public void AnActionIsNotUsedOnAMonsterThatDisappearedOnTheWay(bool isDead, bool isReplaced)
         {
             var target = (MockUnit)FindUnit();
             target.Distance = 40;
             var action = FindAbility();
             action.Distance = 20;
-            MockEliteAPI.Navigator.OnGotoNPC = () => target.IsDead = true;
+            MockEliteAPI.Navigator.OnGotoNPC = () => target.IsDead = isDead;
+            MockEliteAPI.Navigator.IsUnitReplaced = isReplaced;
 
             new Executor(MockEliteAPI.AsMemoryApi()).UseTargetedActions(new[] { action }, target);
 

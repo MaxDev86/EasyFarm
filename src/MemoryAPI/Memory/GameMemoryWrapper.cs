@@ -130,7 +130,7 @@ namespace MemoryAPI.Memory
                 if (!keepRunning) Reset();
             }
 
-            public void GotoNPC(int id, bool useObjectAvoidance)
+            public bool GotoNPC(int id, bool useObjectAvoidance)
             {
                 var entity = new TrackedEntity(_entities, id);
                 MoveForwardTowardsPosition(entity.FindPosition, useObjectAvoidance);
@@ -139,10 +139,12 @@ namespace MemoryAPI.Memory
                 if (position != null)
                 {
                     KeepOneYalmBack(position);
-                    FaceHeading(entity.FindPosition() ?? position);
+                    position = entity.FindPosition();
+                    if (position != null) FaceHeading(position);
                 }
 
                 Reset();
+                return position != null;
             }
 
             /// <param name="targetPosition">Asked again and again while moving. Null: there is nothing to walk to any more.</param>

@@ -109,6 +109,9 @@ namespace EasyFarm.Tests.TestTypes.Mocks
         /// <summary>Happens while the character walks to a unit.</summary>
         public System.Action OnGotoNPC { get; set; }
 
+        /// <summary>Whether the unit walked to leaves, and another one takes its id.</summary>
+        public bool IsUnitReplaced { get; set; }
+
         public int TurnCount { get; private set; }
 
         public void FaceHeading(Position position)
@@ -121,10 +124,11 @@ namespace EasyFarm.Tests.TestTypes.Mocks
             Destinations.Add(position);
         }
 
-        public void GotoNPC(int ID, bool useObjectAvoidance)
+        public bool GotoNPC(int ID, bool useObjectAvoidance)
         {
             Destinations.Add(ID);
             OnGotoNPC?.Invoke();
+            return !IsUnitReplaced;
         }
 
         public void Reset()

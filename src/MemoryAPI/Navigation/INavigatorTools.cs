@@ -24,7 +24,12 @@ namespace MemoryAPI
         double DistanceTolerance { get; set; }
         void FaceHeading(Position position);
         void GotoWaypoint(Position position, bool useObjectAvoidance, bool keepRunning);
-        void GotoNPC(int ID, bool useObjectAvoidance);
+
+        /// <summary>Walks to an entity, for a few seconds at most.</summary>
+        /// <returns>
+        /// False when the entity is gone. Its id may then belong to another one, so it must not be used any more.
+        /// </returns>
+        bool GotoNPC(int ID, bool useObjectAvoidance);
         void Reset();
     }
 }
