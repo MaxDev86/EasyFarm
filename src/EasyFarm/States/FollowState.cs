@@ -54,7 +54,13 @@ namespace EasyFarm.States
         public override bool Check()
         {
             // Avoid following empty units. 
-            if (string.IsNullOrWhiteSpace(Config.FollowedPlayer)) return false;
+            if (string.IsNullOrWhiteSpace(Config.FollowedPlayer))
+            {
+                // Start afresh, even if the same name is entered again.
+                _missingPlayer = null;
+                if (Memory.FollowReport != null) Report("nobody", string.Empty, "No longer following anyone");
+                return false;
+            }
 
             // Do not follow during fighting. 
             if (IsFighting) return false;

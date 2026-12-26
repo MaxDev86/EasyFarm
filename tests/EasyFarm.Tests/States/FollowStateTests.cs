@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using EasyFarm.States;
 using EasyFarm.Tests.TestTypes;
 using EasyFarm.Tests.TestTypes.Mocks;
@@ -83,6 +84,28 @@ namespace EasyFarm.Tests.States
             AddPlayer(x: 20);
             Assert.True(_sut.Check());
             Assert.Equal("following:somebody", _memory.FollowReport);
+        }
+
+        [Fact]
+        public void ClearingTheNameIsReportedAndStartsAfresh()
+        {
+            Assert.False(_sut.Check());
+            Assert.Equal("missing:somebody", _memory.FollowReport);
+
+            MockConfig.FollowedPlayer = "";
+            Assert.False(_sut.Check());
+            Assert.Equal("nobody:", _memory.FollowReport);
+
+            // The delay counts from now on, not from when the player was missed before.
+            Thread.Sleep(2000);
+            _sut.MissingDelay = TimeSpan.FromSeconds(2);
+            MockConfig.FollowedPlayer = "somebody";
+            Assert.False(_sut.Check());
+            Assert.Equal("nobody:", _memory.FollowReport);
+
+            _sut.MissingDelay = TimeSpan.Zero;
+            Assert.False(_sut.Check());
+            Assert.Equal("missing:somebody", _memory.FollowReport);
         }
 
         [Theory]
