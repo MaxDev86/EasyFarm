@@ -40,6 +40,10 @@ namespace EasyFarm.Classes
     /// </remarks>
     public sealed class AutoTargetCheck : IDisposable
     {
+        /// <summary>What the user is told when the feature is on.</summary>
+        public const string Warning = "Auto-target is on in the game: the character may fight another monster than the bot. " +
+                                      "To always turn it off, check Turn Off Auto-Target in the Settings tab.";
+
         private const int PollMilliseconds = 50;
 
         private readonly IMemoryAPI _fface;
@@ -51,6 +55,9 @@ namespace EasyFarm.Classes
 
         /// <summary>Whether a check is still due, and has to wait for the chat or for the one that is running.</summary>
         private bool _isDue = true;
+
+        /// <summary>Whether the user asked to turn it off, whatever the settings say.</summary>
+        private bool _isTurnOffRequested;
 
         public AutoTargetCheck(IMemoryAPI fface)
         {
@@ -80,6 +87,16 @@ namespace EasyFarm.Classes
             }
         }
 
+        /// <summary>Turns the feature off this once. Does not wait.</summary>
+        public void TurnOff()
+        {
+            lock (_lock)
+            {
+                _isTurnOffRequested = true;
+                Request();
+            }
+        }
+
         public void OnChatStatusChanged(ChatStatus status)
         {
             lock (_lock)
@@ -92,6 +109,7 @@ namespace EasyFarm.Classes
         public void Dispose()
         {
             _cancellation.Cancel();
+            AppServices.SendAutoTarget(false);
         }
 
         private void RunIfDue()
@@ -105,15 +123,24 @@ namespace EasyFarm.Classes
             // Still due without the chat, which may be connected later.
             if (isConnected) _isDue = false;
             _isRunning = true;
-            _ = Task.Run(() => RunAsync(isConnected));
+            var isTurnOffRequested = _isTurnOffRequested;
+            _isTurnOffRequested = false;
+            _ = Task.Run(() => RunAsync(isConnected, isTurnOffRequested));
         }
 
-        private async Task RunAsync(bool isConnected)
+        private async Task RunAsync(bool isConnected, bool isTurnOffRequested)
         {
             try
             {
-                if (isConnected) await CheckAsync();
-                else if (Config.Instance.TurnOffAutoTarget) TurnOff();
+                if (isConnected)
+                {
+                    await CheckAsync(isTurnOffRequested);
+                }
+                else if (isTurnOffRequested || Config.Instance.TurnOffAutoTarget)
+                {
+                    SendOff();
+                    Report(false);
+                }
             }
             catch (OperationCanceledException)
             {
@@ -135,20 +162,19 @@ namespace EasyFarm.Classes
             }
         }
 
-        private async Task CheckAsync()
+        private async Task CheckAsync(bool isTurnOffRequested)
         {
             var isOn = await AskAsync();
 
             // No answer may also mean that the client has another language.
-            if (isOn == false) return;
-
-            if (Config.Instance.TurnOffAutoTarget)
+            var isToBeTurnedOff = isTurnOffRequested || Config.Instance.TurnOffAutoTarget;
+            if (isOn != false && isToBeTurnedOff)
             {
-                TurnOff();
+                SendOff();
                 isOn = await AskAsync();
             }
 
-            if (isOn == true) Warn();
+            if (isOn != null || isToBeTurnedOff) Report(isOn == true);
         }
 
         /// <summary>Asks the game, which answers in its chat.</summary>
@@ -178,7 +204,7 @@ namespace EasyFarm.Classes
             return answer?.Groups[1].Value.Equals("ON", StringComparison.OrdinalIgnoreCase);
         }
 
-        private void TurnOff()
+        private void SendOff()
         {
             Send(Constants.AutoTargetOff);
             LogViewModel.Write("Told the game to turn auto-target off");
@@ -190,13 +216,14 @@ namespace EasyFarm.Classes
             _fface.Windower.SendString(command);
         }
 
-        private void Warn()
+        private void Report(bool isOn)
         {
             _cancellation.Token.ThrowIfCancellationRequested();
-            const string message = "Auto-target is on in the game: the character may fight another monster than the bot. " +
-                                   "Turn it off with /autotarget off or in the Settings tab.";
-            LogViewModel.Write(message);
-            AppServices.InformUser(message);
+            AppServices.SendAutoTarget(isOn);
+            if (!isOn) return;
+
+            LogViewModel.Write(Warning);
+            AppServices.InformUser("Auto-target is on in the game.");
         }
     }
 }

@@ -33,6 +33,12 @@ namespace EasyFarm.Infrastructure
             public ChatStatus Status { get; set; }
         }
 
+        /// <summary>The game's auto-target feature was found to be on, or no longer needs a warning.</summary>
+        public class AutoTargetEvent
+        {
+            public bool IsOn { get; set; }
+        }
+
         public class PauseEvent { }
 
         public class ResumeEvent { }
