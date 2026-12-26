@@ -138,7 +138,7 @@ namespace MemoryAPI.Memory
                 var position = entity.FindPosition();
                 if (position != null)
                 {
-                    KeepOneYalmBack(position);
+                    KeepOneYalmBack(entity, position);
                     position = entity.FindPosition();
                     if (position != null) FaceHeading(position);
                 }
@@ -168,14 +168,20 @@ namespace MemoryAPI.Memory
                 }
             }
 
-            private void KeepOneYalmBack(Position position)
+            /// <param name="entity">Backing away ends when it is gone.</param>
+            /// <param name="position">
+            /// Where the entity was at first. Its current position would not do: a monster that comes after the
+            /// character stays close, which would then back away until the time is up.
+            /// </param>
+            private void KeepOneYalmBack(TrackedEntity entity, Position position)
             {
                 if (DistanceTo(position) > TooCloseDistance) return;
 
                 DateTime duration = DateTime.Now.AddSeconds(5);
                 _input.KeyDown(Keys.NUMPAD2);
 
-                while (DistanceTo(position) <= TooCloseDistance && DateTime.Now < duration)
+                while (entity.FindPosition() != null && DistanceTo(position) <= TooCloseDistance &&
+                       DateTime.Now < duration)
                 {
                     EnsureFirstPersonView();
                     FaceHeading(position);
