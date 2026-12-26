@@ -71,7 +71,7 @@ namespace EasyFarm.States
             var action = Config.BattleLists["Battle"].Actions
                 .FirstOrDefault(x => ActionFilters.TargetedFilter(EliteApi, x, Target));
             if (action == null) return;
-            Executor.UseTargetedActions(new[] {action}, Target);
+            Executor.UseTargetedActions(new[] {action}, Target, isRetryDelayed: true);
         }
 
         private void ShouldRecycleBattleStateCheck()

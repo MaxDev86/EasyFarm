@@ -17,9 +17,11 @@
 // ///////////////////////////////////////////////////////////////////
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using Xunit;
 using EasyFarm.Classes;
 using EasyFarm.Parsing;
+using EasyFarm.States;
 using EasyFarm.Tests.TestTypes;
 using EasyFarm.Tests.TestTypes.Mocks;
 using MemoryAPI;
@@ -29,24 +31,90 @@ namespace EasyFarm.Tests.Classes
 {
     public class ExecutorTests : AbstractTestBase
     {
-        /// <summary>
-        /// Ignoring test since it will always hang right now. 
-        /// 
-        /// Ensure cast does not seem to proceed, and will loop indefintiely. 
-        /// </summary>
-        [Fact(Skip = "Loops until the cast succeeds, which the mock never reports.")]
-        public void UseBuffingActionsWillUseAbilityNameToCastCommand()
+        [Fact]
+        public void ABuffThatDoesNotStartIsLeftForLater()
         {
-            // Fixture setup
+            BattleAbility stuck = FindAbility();
+            stuck.AbilityType = AbilityType.Magic;
+            stuck.Command = "/magic stuck <me>";
+            BattleAbility ability = FindAbility();
+            ability.AbilityType = AbilityType.Jobability;
+            ability.Command = "/jobability test <me>";
+            var memory = new MockEliteAPIAdapter(MockEliteAPI) { Player = new CastingPlayer(new[] { 100f }) };
+
+            new Executor(memory).UseBuffingActions(new List<BattleAbility> { stuck, ability });
+
+            Assert.Equal(0, stuck.Usages);
+            Assert.False(ActionFilters.BuffingFilter(memory, stuck));
+            Assert.Equal("/jobability test <me>", MockEliteAPI.Windower.LastCommand);
+
+            ShiftRetry(stuck, TimeSpan.FromSeconds(-5));
+            Assert.True(ActionFilters.BuffingFilter(memory, stuck));
+        }
+
+        [Fact]
+        public void StartingTheBotEndsTheDelay()
+        {
+            BattleAbility stuck = FindAbility();
+            stuck.AbilityType = AbilityType.Magic;
+            MockConfig.BattleLists["Battle"].Actions.Add(stuck);
+            var memory = new MockEliteAPIAdapter(MockEliteAPI) { Player = new CastingPlayer(new[] { 100f }) };
+            new Executor(memory).UseTargetedActions(new List<BattleAbility> { stuck }, FindUnit(), true);
+            Assert.False(ActionFilters.BuffingFilter(memory, stuck));
+
+            new StartEngineState(CreateStateMemory()).Check();
+
+            Assert.True(ActionFilters.BuffingFilter(memory, stuck));
+        }
+
+        /// <summary>The property is internal so that it is not saved in the profile.</summary>
+        private static void ShiftRetry(BattleAbility action, TimeSpan time)
+        {
+            var property = typeof(BattleAbility).GetProperty("RetryAt", BindingFlags.Instance | BindingFlags.NonPublic);
+            property.SetValue(action, (DateTime)property.GetValue(action) + time);
+        }
+
+        [Fact]
+        public void AnInterruptedBuffIsTriedAgainAFewTimes()
+        {
             BattleAbility battleAbility = FindAbility();
-            battleAbility.Name = "test";
             battleAbility.AbilityType = AbilityType.Magic;
-            Executor sut = new Executor(MockEliteAPI.AsMemoryApi());
-            // Exercise system
-            sut.UseBuffingActions(new List<BattleAbility> { battleAbility });
-            // Verify outcome
-            Assert.Equal("/magic test <t>", MockEliteAPI.Windower.LastCommand);
-            // Teardown
+            var player = new CastingPlayer(new[] { 100f, 5f, 100f, 100f, 5f, 100f, 100f, 5f, 100f, 100f, 5f, 100f });
+            var memory = new MockEliteAPIAdapter(MockEliteAPI) { Player = player };
+
+            new Executor(memory).UseBuffingActions(new List<BattleAbility> { battleAbility });
+
+            Assert.Equal(0, battleAbility.Usages);
+            Assert.Equal(3, player.Remaining);
+            Assert.True(ActionFilters.BuffingFilter(memory, battleAbility));
+        }
+
+        [Fact]
+        public void AJobAbilityUsedAsABuffCountsAsUsed()
+        {
+            BattleAbility battleAbility = FindAbility();
+            battleAbility.AbilityType = AbilityType.Jobability;
+            battleAbility.Recast = 60;
+
+            new Executor(MockEliteAPI.AsMemoryApi()).UseBuffingActions(new List<BattleAbility> { battleAbility });
+
+            Assert.Equal(1, battleAbility.Usages);
+            Assert.True(battleAbility.LastCast > DateTime.Now);
+        }
+
+        [Theory]
+        [InlineData(new[] { 100f }, true, false)] // Not started.
+        [InlineData(new[] { 100f }, false, true)] // Not started when pulling: tried again at once.
+        [InlineData(new[] { 100f, 5f, 100f }, true, true)] // Interrupted.
+        public void OnlyATargetedSpellThatDoesNotStartIsDelayed(float[] castBar, bool isRetryDelayed, bool isUsableAgain)
+        {
+            BattleAbility battleAbility = FindAbility();
+            battleAbility.AbilityType = AbilityType.Magic;
+            var memory = new MockEliteAPIAdapter(MockEliteAPI) { Player = new CastingPlayer(castBar) };
+
+            new Executor(memory).UseTargetedActions(new List<BattleAbility> { battleAbility }, FindUnit(), isRetryDelayed);
+
+            Assert.Equal(isUsableAgain, ActionFilters.BuffingFilter(memory, battleAbility));
         }
 
         [Fact]
@@ -146,6 +214,8 @@ namespace EasyFarm.Tests.Classes
             {
                 _castBar = new Queue<float>(castBar);
             }
+
+            public int Remaining => _castBar.Count;
 
             float IPlayerTools.CastPercentEx => _castBar.Count > 1 ? _castBar.Dequeue() : _castBar.Peek();
         }

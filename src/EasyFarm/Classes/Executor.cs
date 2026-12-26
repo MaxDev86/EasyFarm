@@ -20,6 +20,7 @@ using System.Collections.Generic;
 using System.Linq;
 using EasyFarm.Parsing;
 using EasyFarm.UserSettings;
+using EasyFarm.ViewModels;
 using MemoryAPI;
 using MemoryAPI.Chat;
 using StatusEffect = MemoryAPI.StatusEffect;
@@ -28,6 +29,12 @@ namespace EasyFarm.Classes
 {   
     public class Executor
     {
+        /// <summary>How often a buff that keeps getting interrupted is tried before other states may act.</summary>
+        private const int MaximumAttempts = 3;
+
+        /// <summary>How long other actions go first after a spell that did not start.</summary>
+        private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(5);
+
         private readonly IMemoryAPI _fface;
 
         public Executor(IMemoryAPI fface)
@@ -47,7 +54,7 @@ namespace EasyFarm.Classes
                 }
 
                 var chatId = ChatEntry.LatestId;
-                if (!CastSpell(action)) continue;
+                if (CastSpell(action) != CastResult.Completed) continue;
 
                 MarkUsed(action, chatId);
 
@@ -55,13 +62,17 @@ namespace EasyFarm.Classes
             }
         }
 
+        /// <summary>
+        /// Uses each action once. Interrupted spells are tried again a few times; one that does not start is
+        /// left for later, so that it cannot hold up the bot.
+        /// </summary>
         public void UseBuffingActions(IEnumerable<BattleAbility> actions)
         {
             if (actions == null) throw new ArgumentNullException(nameof(actions));
 
             var castables = actions.ToList();
 
-            while (castables.Count > 0)
+            for (var attempt = 0; attempt < MaximumAttempts && castables.Count > 0; attempt++)
             {
                 foreach (var action in castables.ToList())
                 {
@@ -72,9 +83,16 @@ namespace EasyFarm.Classes
                     }
 
                     var chatId = ChatEntry.LatestId;
-                    if (!CastSpell(action)) continue;
+                    var result = Use(action);
+                    if (result == CastResult.Interrupted) continue;
 
                     castables.Remove(action);
+                    if (result == CastResult.NotStarted)
+                    {
+                        DelayRetry(action);
+                        continue;
+                    }
+
                     MarkUsed(action, chatId);
 
                     TimeWaiter.Pause(Config.Instance.GlobalCooldown);
@@ -82,7 +100,10 @@ namespace EasyFarm.Classes
             }
         }   
 
-        public void UseTargetedActions(IEnumerable<BattleAbility> actions, IUnit target)
+        /// <param name="actions"></param>
+        /// <param name="target"></param>
+        /// <param name="isRetryDelayed">Whether other actions go first for a while after a spell that did not start.</param>
+        public void UseTargetedActions(IEnumerable<BattleAbility> actions, IUnit target, bool isRetryDelayed = false)
         {
             if (actions == null) throw new ArgumentNullException(nameof(actions));
             if (target == null) throw new ArgumentNullException(nameof(target));
@@ -97,12 +118,11 @@ namespace EasyFarm.Classes
                 TimeWaiter.Pause(100);
 
                 var chatId = ChatEntry.LatestId;
-                var isUsed = ResourceHelper.IsSpell(action.AbilityType)
-                    ? CastSpell(action)
-                    : CastAbility(action);
+                var result = Use(action);
 
                 // An interrupted spell, or one that never started, stays available for another try.
-                if (isUsed) MarkUsed(action, chatId);
+                if (result == CastResult.Completed) MarkUsed(action, chatId);
+                if (result == CastResult.NotStarted && isRetryDelayed) DelayRetry(action);
 
                 TimeWaiter.Pause(Config.Instance.GlobalCooldown);
             }
@@ -119,6 +139,20 @@ namespace EasyFarm.Classes
             action.HandledChatId = chatId;
         }
 
+        private static void DelayRetry(BattleAbility action)
+        {
+            // Once, not every few seconds, when the spell can never be cast.
+            if (action.RetryAt == default(DateTime))
+                LogViewModel.Write($"{action.Name} did not start; it is tried again every {RetryDelay.TotalSeconds:0} seconds");
+
+            action.RetryAt = DateTime.Now + RetryDelay;
+        }
+
+        private CastResult Use(BattleAbility action)
+        {
+            return ResourceHelper.IsSpell(action.AbilityType) ? CastSpell(action) : CastAbility(action);
+        }
+
         private void MoveIntoActionRange(IUnit target, BattleAbility action)
         {
             if (target.Distance > action.Distance)
@@ -128,18 +162,17 @@ namespace EasyFarm.Classes
             }
         }        
 
-        private bool CastAbility(BattleAbility ability)
+        private CastResult CastAbility(BattleAbility ability)
         {
             _fface.Windower.SendString(ability.Command);
             TimeWaiter.Pause(100);
-            return true;
+            return CastResult.Completed;
         }
 
         /// <summary>
         /// Casts a spell, repeating the command until the cast bar starts to fill.
         /// </summary>
-        /// <returns>True when the cast completed.</returns>
-        private bool CastSpell(BattleAbility ability)
+        private CastResult CastSpell(BattleAbility ability)
         {
             var castMonitor = new CastMonitor(() => _fface.Player.CastPercentEx);
             var deadline = DateTime.Now.AddSeconds(3);
@@ -161,15 +194,26 @@ namespace EasyFarm.Classes
                 {
                     _fface.Windower.SendString(ability.Command);
                     TimeWaiter.Pause(2000);
-                    return true;
+                    return CastResult.Completed;
                 }
 
                 var previous = _fface.Player.CastPercentEx;
                 _fface.Windower.SendString(ability.Command);
-                if (castMonitor.WaitForStart(previous, TimeSpan.FromMilliseconds(500))) return castMonitor.WaitForEnd();
+                if (castMonitor.WaitForStart(previous, TimeSpan.FromMilliseconds(500)))
+                {
+                    ability.RetryAt = default(DateTime);
+                    return castMonitor.WaitForEnd() ? CastResult.Completed : CastResult.Interrupted;
+                }
             }
 
-            return false;
+            return CastResult.NotStarted;
+        }
+
+        private enum CastResult
+        {
+            NotStarted,
+            Interrupted,
+            Completed
         }
     }
 }
