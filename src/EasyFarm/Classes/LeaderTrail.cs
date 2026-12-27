@@ -47,8 +47,17 @@ namespace EasyFarm.Classes
         /// <summary>How far the character runs on to get across a zone line.</summary>
         private const int RunOnDistance = 10;
 
-        /// <summary>How many of the last steps tell in which direction the player runs.</summary>
-        private const int DirectionPoints = 3;
+        /// <summary>
+        /// Only the last two steps tell in which direction the player runs. More would cut across a turn that they
+        /// took right before a zone line.
+        /// </summary>
+        private const int DirectionPoints = 2;
+
+        /// <summary>
+        /// Steps are measured in all directions, so on a slope one is shorter than <see cref="Spacing"/> on the
+        /// map. One shorter than this is a fall, which has no direction.
+        /// </summary>
+        private const double MinimumDirectionLength = 0.5;
 
         private readonly IMemoryAPI _fface;
         private readonly Func<string> _findName;
@@ -265,7 +274,7 @@ namespace EasyFarm.Classes
                 var first = _steps[0];
                 var last = _steps[_steps.Count - 1];
                 var length = Distance(first, last);
-                if (length < Spacing) return;
+                if (length < MinimumDirectionLength) return;
 
                 DropAssumedPoints();
                 for (var i = 1; i <= RunOnDistance; i++)

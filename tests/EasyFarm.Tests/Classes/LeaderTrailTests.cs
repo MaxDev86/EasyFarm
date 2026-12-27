@@ -128,6 +128,36 @@ namespace EasyFarm.Tests.Classes
         }
 
         [Fact]
+        public void ThePathGoesOnInTheDirectionOfTheLastStepAfterASharpTurn()
+        {
+            Record((1, 0), (9, 0), (9, 9));
+            Disappear(after: 100);
+
+            Assert.Equal((9, 11), Next(9, 9.5f));
+            Assert.Equal((9, 19), Next(9, 17.5f));
+        }
+
+        [Fact]
+        public void ThePathGoesOnWhenTheLastStepIsOnASlope()
+        {
+            RecordAt(1, 0, 0);
+            RecordAt(1.75f, 0.75f, 0);
+            Disappear(after: 100);
+
+            Assert.Equal(12, _sut.Count);
+        }
+
+        [Fact]
+        public void ThePathEndsWhereTheLeaderFell()
+        {
+            RecordAt(1, 0, 0);
+            RecordAt(1.25f, 5, 0);
+            Disappear(after: 100);
+
+            Assert.Equal(2, _sut.Count);
+        }
+
+        [Fact]
         public void ThePathGoesOnEvenWhenTheCharacterHasAlreadyWalkedIt()
         {
             Record((1, 0), (3, 0));
