@@ -96,6 +96,7 @@ namespace EasyFarm.Tests.Classes
         {
             Record((5, 0), (7, 0));
             _leader.IsRendered = false;
+            _time += 2001;
             Record((50, 0));
 
             Assert.Equal(2, _sut.Count);
@@ -105,6 +106,102 @@ namespace EasyFarm.Tests.Classes
             _time += 1000;
             Record((9, 0));
             Assert.Equal(3, _sut.Count);
+        }
+
+        [Fact]
+        public void ThePathGoesOnWhenTheLeaderDisappearsWhileRunning()
+        {
+            Record((1, 0), (3, 0), (5, 0), (5, 2), (5, 4));
+            Disappear(after: 2000);
+
+            Assert.Equal(15, _sut.Count);
+            Assert.False(_sut.IsRunningOn);
+            Assert.Equal((5, 6), Next(5, 4.5f));
+            Assert.True(_sut.IsRunningOn);
+            Assert.Equal((5, 14), Next(5, 12.5f));
+            Assert.Null(Next(5, 14));
+            Assert.False(_sut.IsRunningOn);
+
+            // Only once.
+            _sut.Record();
+            Assert.Equal(0, _sut.Count);
+        }
+
+        [Fact]
+        public void ThePathGoesOnInTheDirectionOfTheLastStepAfterASharpTurn()
+        {
+            Record((1, 0), (9, 0), (9, 9));
+            Disappear(after: 100);
+
+            Assert.Equal((9, 11), Next(9, 9.5f));
+            Assert.Equal((9, 19), Next(9, 17.5f));
+        }
+
+        [Fact]
+        public void ThePathGoesOnWhenTheLastStepIsOnASlope()
+        {
+            RecordAt(1, 0, 0);
+            RecordAt(1.75f, 0.75f, 0);
+            Disappear(after: 100);
+
+            Assert.Equal(12, _sut.Count);
+        }
+
+        [Fact]
+        public void ThePathEndsWhereTheLeaderFell()
+        {
+            RecordAt(1, 0, 0);
+            RecordAt(1.25f, 5, 0);
+            Disappear(after: 100);
+
+            Assert.Equal(2, _sut.Count);
+        }
+
+        [Fact]
+        public void ThePathGoesOnEvenWhenTheCharacterHasAlreadyWalkedIt()
+        {
+            Record((1, 0), (3, 0));
+            Assert.Null(Next(3, 0));
+            Disappear(after: 100);
+
+            Assert.Equal((5, 0), Next(3, 0));
+        }
+
+        [Fact]
+        public void ThePathGoesOnOnlyOnceWhenTheLeaderFlickers()
+        {
+            Record((1, 0), (3, 0));
+            Disappear(after: 100);
+            _leader.IsRendered = true;
+            _time += 1000;
+            Record((0, 0));
+            Disappear(after: 100);
+
+            Assert.Equal(12, _sut.Count);
+        }
+
+        [Fact]
+        public void ThePathEndsWhereTheLeaderStoodBeforeTheyDisappeared()
+        {
+            Record((1, 0), (3, 0));
+            Disappear(after: 2001);
+
+            Assert.Equal(2, _sut.Count);
+        }
+
+        [Fact]
+        public void TheRealPathReplacesTheAssumedOne()
+        {
+            Record((1, 0), (3, 0));
+            Disappear(after: 100);
+            Assert.Equal((5, 0), Next(3, 0));
+
+            _leader.IsRendered = true;
+            _time += 1000;
+            Record((3, 3), (3, 5));
+
+            Assert.Equal(2, _sut.Count);
+            Assert.Equal((3, 3), Next(3, 0));
         }
 
         [Theory]
@@ -267,6 +364,13 @@ namespace EasyFarm.Tests.Classes
             _sut.Record();
             _sut.Trim(5);
             Assert.Equal(0, _sut.Count);
+        }
+
+        private void Disappear(int after)
+        {
+            _time += after;
+            _leader.IsRendered = false;
+            _sut.Record();
         }
 
         private (float, float)? Next(float x, float z)

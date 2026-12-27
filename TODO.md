@@ -28,9 +28,6 @@ These are covered by automated tests only.
   use the wrong order.
 
 ## Planned features
-- Follow a player across a zone line; the character stops where the player was last seen, just before the line.
-  First try running on in the same direction when the player was running as they disappeared; somebody who
-  warps stands still. If that is not reliable, let the addon on the player's client report it.
 - Find a way around walls and obstacles when no path is known, for example towards a monster. This needs
   reliable map data of every zone; look for a source first.
 - More farming modes (FoV, GoV, Dynamis)

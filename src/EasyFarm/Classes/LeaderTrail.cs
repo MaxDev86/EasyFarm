@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using EasyFarm.Logging;
 using EasyFarm.UserSettings;
 using MemoryAPI;
 using MemoryAPI.Navigation;
@@ -38,6 +39,26 @@ namespace EasyFarm.Classes
         /// <summary>While the bot is paused, the path of a player who has been gone for longer is of no use.</summary>
         private const long MaximumAbsence = 60000;
 
+        /// <summary>
+        /// Somebody who last moved longer ago than this did not run out of sight. Casting Warp takes longer.
+        /// </summary>
+        private const long MaximumStop = 2000;
+
+        /// <summary>How far the character runs on to get across a zone line.</summary>
+        private const int RunOnDistance = 10;
+
+        /// <summary>
+        /// Only the last two steps tell in which direction the player runs. More would cut across a turn that they
+        /// took right before a zone line.
+        /// </summary>
+        private const int DirectionPoints = 2;
+
+        /// <summary>
+        /// Steps are measured in all directions, so on a slope one is shorter than <see cref="Spacing"/> on the
+        /// map. One shorter than this is a fall, which has no direction.
+        /// </summary>
+        private const double MinimumDirectionLength = 0.5;
+
         private readonly IMemoryAPI _fface;
         private readonly Func<string> _findName;
         private readonly Func<long> _clock;
@@ -49,6 +70,13 @@ namespace EasyFarm.Classes
         private Zone _zone;
         private long _searchedAt = long.MinValue / 2;
         private long _seenAt;
+
+        /// <summary>The last steps of the player, whether the character still has to walk them or not.</summary>
+        private readonly List<Position> _steps = new List<Position>();
+        private long _steppedAt;
+
+        /// <summary>How many points at the end are only assumed, since the player disappeared before them.</summary>
+        private int _assumed;
 
         /// <param name="fface"></param>
         /// <param name="findName">The player to follow; by default the one in the settings.</param>
@@ -67,8 +95,17 @@ namespace EasyFarm.Classes
         }
 
         /// <summary>
+        /// Whether the character has come to where the player disappeared while running, and runs on from there.
+        /// </summary>
+        public bool IsRunningOn
+        {
+            get { lock (_lock) return _points.Count > 0 && _points.Count <= _assumed; }
+        }
+
+        /// <summary>
         /// Adds where the player is now. Points stay when the player is out of sight, so that the character still
-        /// walks to where they were last seen.
+        /// walks to where they were last seen. If they were running, they have probably crossed a zone line, so the
+        /// path goes on a little.
         /// </summary>
         public void Record()
         {
@@ -80,8 +117,13 @@ namespace EasyFarm.Classes
                 _searchedAt = long.MinValue / 2;
             }
 
+            var wasSeen = _leader != null;
             var leader = FindLeader(name);
-            if (leader == null) return;
+            if (leader == null)
+            {
+                if (wasSeen) RunOn(name, zone);
+                return;
+            }
 
             var position = leader.Position;
             // Not placed on the map yet.
@@ -129,7 +171,11 @@ namespace EasyFarm.Classes
         /// <summary>Forgets the path, for example because the character is with the player.</summary>
         public void Clear()
         {
-            lock (_lock) _points.Clear();
+            lock (_lock)
+            {
+                _points.Clear();
+                _assumed = 0;
+            }
         }
 
         /// <summary>Gives up on the next points, which the character does not get to.</summary>
@@ -207,9 +253,64 @@ namespace EasyFarm.Classes
 
                 _name = name;
                 _zone = zone;
-                _points.Clear();
+                Clear();
+                _steps.Clear();
                 return true;
             }
+        }
+
+        /// <summary>Extends the path in the direction in which the player ran when they disappeared.</summary>
+        private void RunOn(string name, Zone zone)
+        {
+            var stoodFor = _clock() - _steppedAt;
+            lock (_lock)
+            {
+                if (name != _name || zone != _zone || _steps.Count < 2) return;
+
+                Logger.Log(new LogEntry(LoggingEventType.Debug,
+                    $"The followed player disappeared {stoodFor} ms after their last step"));
+                if (stoodFor > MaximumStop) return;
+
+                var first = _steps[0];
+                var last = _steps[_steps.Count - 1];
+                var length = Distance(first, last);
+                if (length < MinimumDirectionLength) return;
+
+                DropAssumedPoints();
+                for (var i = 1; i <= RunOnDistance; i++)
+                {
+                    _points.Add(new Position
+                    {
+                        X = (float)(last.X + (last.X - first.X) / length * i),
+                        Y = last.Y,
+                        Z = (float)(last.Z + (last.Z - first.Z) / length * i)
+                    });
+                }
+
+                _assumed = RunOnDistance;
+            }
+        }
+
+        private void DropAssumedPoints()
+        {
+            // The character may have walked some of them.
+            var count = Math.Min(_assumed, _points.Count);
+            _points.RemoveRange(_points.Count - count, count);
+            _assumed = 0;
+        }
+
+        private void AddStep(Position position)
+        {
+            if (_steps.Count > 0)
+            {
+                var distance = Distance3D(position, _steps[_steps.Count - 1]);
+                if (distance < Spacing) return;
+                if (distance > JumpDistance) _steps.Clear();
+            }
+
+            _steps.Add(position);
+            _steppedAt = _seenAt;
+            if (_steps.Count > DirectionPoints) _steps.RemoveAt(0);
         }
 
         private void Add(Position position, string name, Zone zone)
@@ -218,6 +319,11 @@ namespace EasyFarm.Classes
             {
                 // Changed while the position was being read.
                 if (name != _name || zone != _zone) return;
+
+                AddStep(position);
+
+                // They are back, so nothing has to be assumed any more.
+                DropAssumedPoints();
 
                 if (_points.Count > 0)
                 {

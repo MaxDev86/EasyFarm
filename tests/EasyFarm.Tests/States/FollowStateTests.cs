@@ -188,6 +188,46 @@ namespace EasyFarm.Tests.States
         }
 
         [Fact]
+        public void TheCharacterRunsOnWhereThePlayerRanAcrossAZoneLine()
+        {
+            UseTrail();
+            for (var x = 11; x <= 20; x++) LeadTo(x, 10);
+            MockEliteAPI.NPC.Entities[PlayerSlot].IsRendered = false;
+            _memory.Trail.Record();
+            Walk(speed: 0.5f);
+            var walk = MockEliteAPI.Navigator.OnGotoWaypoint;
+            MockEliteAPI.Navigator.OnGotoWaypoint = position =>
+            {
+                walk(position);
+                if (MockEliteAPI.Player.Position.X > 25) MockEliteAPI.Player.Zone = (Zone)2;
+            };
+
+            for (var pass = 0; pass < 100 && _sut.Check(); pass++)
+            {
+                _sut.Run();
+            }
+
+            // It stops as soon as it is in the other zone.
+            Assert.False(_sut.Check());
+            Assert.Equal((Zone)2, MockEliteAPI.Player.Zone);
+            Assert.InRange(MockEliteAPI.Player.Position.X, 25, 26);
+            Assert.False(MockEliteAPI.Navigator.IsRunning);
+        }
+
+        [Fact]
+        public void RunningOnIsReported()
+        {
+            UseTrail();
+            LeadTo(8, 10);
+            LeadTo(10, 10);
+            MockEliteAPI.NPC.Entities[PlayerSlot].IsRendered = false;
+            _memory.Trail.Record();
+
+            Assert.True(_sut.Check());
+            Assert.Equal("running on:somebody", _memory.FollowReport);
+        }
+
+        [Fact]
         public void ACharacterWhoIsStuckAvoidsObstaclesAndSkipsAhead()
         {
             UseTrail();
